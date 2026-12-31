@@ -1,6 +1,19 @@
-# Nida · نداء
+<p align="center">
+  <img src="docs/nida.svg" width="112" height="112" alt="Nida logo, a voice waveform forming a play symbol">
+</p>
 
-Nida (نداء) helps blind and low-vision listeners use YouTube hands-free on Android 12 and newer. Use Arabic or French voice commands to open YouTube, search for videos, and resume playback when a session or saved position is available.
+<h1 align="center">Nida · نداء</h1>
+
+<p align="center"><strong>Listen to YouTube hands-free in Arabic or French.</strong></p>
+
+<p align="center">
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="#try-it">Voice commands</a> ·
+  <a href="#tablet-setup">Tablet setup</a> ·
+  <a href="#build-and-keys">Build from source</a>
+</p>
+
+Nida helps blind and low-vision listeners open YouTube, search for videos, and resume playback by voice on Android 12 and newer. Resume works when a YouTube session or saved position is available.
 
 Nida means “a call”. The default wake name is **Zaki**. You can change it without changing the speech provider.
 
