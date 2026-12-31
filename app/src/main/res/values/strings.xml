@@ -1,0 +1,86 @@
+<resources>
+    <string name="app_name" translatable="false">Nida</string>
+    <string name="ask">ماذا تريد أن تسمع؟</string>
+    <string name="unclear">لم أفهم. ماذا تريد أن تسمع؟</string>
+    <string name="not_found">لم أجده. ماذا تريد أن تسمع؟</string>
+    <string name="failed">لا أستطيع الاتصال الآن. حاول بعد قليل.</string>
+    <string name="battery">البطارية %d بالمئة. يجب توصيل الجهاز بالشاحن.</string>
+    <string name="cut">انقطع الإنترنت. سأخبرك عندما يعود.</string>
+    <string name="back">عاد الإنترنت.</string>
+    <string name="suggest">أقترح عليك. %s. أيّها تريد؟ أو قل لي موضوعًا آخر.</string>
+    <string-array name="ordinals">
+        <item>الأول</item>
+        <item>الثاني</item>
+        <item>الثالث</item>
+    </string-array>
+    <string name="name_new">قل الاسم الجديد.</string>
+    <string name="name_again">مرة أخرى.</string>
+    <string name="name_wait">أتعلم هذا الاسم. قد يستغرق ذلك بضع دقائق.</string>
+    <string name="name_check">قله مرة أخيرة للتأكد.</string>
+    <string name="name_done">تمام. نادني بهذا الاسم.</string>
+    <string name="name_failed">لم أنجح، فسأبقى على الاسم القديم. جرّب اسمًا أطول.</string>
+    <string name="ordinary">ذهبنا اليوم إلى السوق واشترينا الخبز والحليب ثم رجعنا إلى البيت قبل صلاة المغرب. الحمد لله رب العالمين، الرحمن الرحيم، مالك يوم الدين، إياك نعبد وإياك نستعين. سأل الطالب شيخه عن أحكام الصيام في السفر، فأجابه بأن الأمر فيه سعة ويسر.</string>
+    <string name="need_keys">أضف مفتاح Gemini</string>
+    <string name="keys">مفاتيح API</string>
+    <string name="gemini_label">مفتاح Gemini</string>
+    <string name="youtube_label">مفتاح YouTube</string>
+    <string name="gemini_help">الحصول على مفتاح Gemini</string>
+    <string name="youtube_help">الحصول على مفتاح YouTube</string>
+    <string name="gemini_guide">1. سجّل الدخول بحساب غوغل.\n\n2. المس «Create API key».\n\n3. انسخ المفتاح، ثم ارجع إلى هنا والصقه.</string>
+    <string name="youtube_guide">1. سجّل الدخول. أنشئ مشروعًا إن طلب ذلك.\n\n2. المس «Enable».\n\n3. «Credentials» ثم «Create credentials» ثم «API key».\n\n4. اجعله خاصًا بـ «YouTube Data API v3». اترك التطبيقات على «None».\n\n5. انسخ المفتاح، ثم ارجع إلى هنا والصقه.</string>
+    <string name="open_site">فتح الموقع</string>
+    <string name="save">تحقّق واحفظ</string>
+    <string name="checking">جارٍ التحقق…</string>
+    <string name="key_missing">الصق المفتاح هنا.</string>
+    <string name="need_mic">السماح بالميكروفون</string>
+    <string name="need_overlay">السماح فوق التطبيقات</string>
+    <string name="waiting">قل «%s»</string>
+    <string name="listening">أستمع الآن</string>
+    <string name="thinking">أفهم طلبك</string>
+    <string name="opening">محاولة فتح يوتيوب</string>
+    <string name="speaking">رد صوتي</string>
+    <string name="inactive">الاستماع متوقف</string>
+    <string name="mic_failed">تعذّر تشغيل الميكروفون. سأحاول مجددًا.</string>
+    <string name="stop_unknown">لم أتمكن من تأكيد توقف الفيديو.</string>
+    <string name="launch_failed">تعذّر فتح يوتيوب. تأكّد من فتح قفل الجهاز وتثبيت يوتيوب والسماح بالظهور فوق التطبيقات.</string>
+    <string name="no_history">لا أعرف آخر فيديو شاهدته. قل شغّل، ثم اسم الفيديو.</string>
+    <string name="no_history_end">لا أعرف آخر فيديو شاهدته. نادني واطلب الفيديو باسمه.</string>
+    <string name="confirm_last">لا أستطيع التحقق من سجل المشاهدة. هل أفتح آخر فيديو طلبته مني من البداية؟</string>
+    <string name="search_key">للبحث، أضف مفتاح يوتيوب في إعدادات نداء.</string>
+    <string name="request_video">سأطلب من يوتيوب تشغيل %s</string>
+    <string name="done">نادني من جديد عندما تريد.</string>
+    <string name="api_rejected">تعذّر قبول الطلب. تحقّق من مفاتيح غوغل وإعدادات الخدمة.</string>
+    <string name="quota">بلغت حدّ الطلبات. حاول لاحقًا.</string>
+    <string name="unverified">أرسلت الطلب، لكن لا أستطيع تأكيد التشغيل.</string>
+    <string name="learn">تدريب اسم جديد بالصوت</string>
+    <string name="custom">الاسم المسجّل</string>
+    <string name="name_title">اختر اسم النداء</string>
+    <string name="example">%s، شغّل سورة الكهف</string>
+    <string name="custom_example">…، شغّل سورة الكهف</string>
+    <string name="talk">تحدّث الآن</string>
+    <string name="turn_off">إيقاف</string>
+    <string name="turn_on">بدء الاستماع</string>
+    <string name="access">الإعداد</string>
+    <string name="media_access">نداء · التحكّم بتشغيل يوتيوب</string>
+    <string name="media_info">اختياري. يتيح إذن الإشعارات معرفة الفيديو الحالي واستئنافه إن أمكن. لا يقرأ نداء رسائلك.</string>
+    <string name="privacy">يُكتشف الاسم على الجهاز. بعد النداء يُرسل مقطع قصير يشمل بداية الطلب إلى Gemini، وتُرسل كلمات البحث إلى يوتيوب.</string>
+    <string name="saved">محفوظ</string>
+    <string name="setup_error">تعذّر فتح الإعدادات. افتح إعدادات نداء في النظام.</string>
+    <string name="title">نداء</string>
+    <string name="starting">جارٍ تشغيل الميكروفون…</string>
+    <string name="overlay_hint">ابحث عن Nida في القائمة وفعّله</string>
+    <string name="setup">لا أستمع بعد</string>
+    <string name="waiting_custom">قل الاسم المسجّل</string>
+    <string name="mic">الميكروفون</string>
+    <string name="overlay">فوق التطبيقات</string>
+    <string name="always">يعمل دائمًا</string>
+    <string name="media">التحكّم بيوتيوب</string>
+    <string name="updates">التحديثات</string>
+    <string name="privacy_title">الخصوصية</string>
+    <string name="key_hint">الصق المفتاح</string>
+    <string name="gemini_use"><b>Gemini</b>\nيفهم الصوت</string>
+    <string name="youtube_use"><b>YouTube</b>\nيجد الفيديوهات</string>
+    <string name="key_wrong">غوغل لا يعرف هذا المفتاح. انسخه من جديد.</string>
+    <string name="key_blocked">هذا المفتاح غير مسموح له بهذه الخدمة. المس ⓘ.</string>
+    <string name="up">رجوع</string>
+</resources>

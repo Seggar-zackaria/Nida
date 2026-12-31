@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="column">600dp</dimen>
+    <integer name="tiles">3</integer>
+</resources>

@@ -1,0 +1,4 @@
+Z EH1 K IY0 :1.5 #0.15 @zaki
+Z EH1 K IY1 :1.5 #0.15 @zaki
+Z IH1 K IY0 :1.5 #0.15 @zaki
+Z AA1 K IY0 :1.5 #0.15 @zaki

@@ -1,0 +1,117 @@
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+
+def keys = new Properties()
+def local = rootProject.file("local.properties")
+if (local.exists()) local.withReader("UTF-8") { keys.load(it) }
+
+def repo = keys.getProperty("UPDATE_REPO", "").trim()
+if (repo && !(repo ==~ /[\w.-]+\/[\w.-]+/)) throw new GradleException("Invalid UPDATE_REPO")
+def sending = gradle.startParameter.taskNames.any { it.endsWith("sendUpdate") }
+if (sending && !repo) throw new GradleException("Set UPDATE_REPO=owner/name in local.properties first.")
+
+def releaseStore = System.getenv("NIDA_KEYSTORE")
+if (sending && !releaseStore) throw new GradleException("Configure a private release signing key before publishing.")
+
+android {
+    signingConfigs {
+        if (releaseStore) {
+            distribution {
+                storeFile file(releaseStore)
+                storePassword System.getenv("NIDA_STORE_PASSWORD")
+                keyAlias System.getenv("NIDA_KEY_ALIAS")
+                keyPassword System.getenv("NIDA_KEY_PASSWORD")
+            }
+        }
+    }
+    namespace "app.zaki"
+    compileSdk 36
+    defaultConfig {
+        applicationId "app.zaki"
+        minSdk 31
+        targetSdk 36
+        versionCode((System.currentTimeMillis() / 60000) as int) // the build time, so every build is newer than the last
+        versionName new Date().format("yyyy.MM.dd HH:mm")
+        testInstrumentationRunner "app.zaki.WakeTest"
+        buildConfigField "String", "UPDATE_URL", "\"${repo ? "https://raw.githubusercontent.com/$repo/updates" : ""}\""
+    }
+    // Personal training recordings should not travel in the default test APK either.
+    if (!providers.gradleProperty("includeLocalVoiceTests").isPresent()) sourceSets.androidTest.assets.setSrcDirs([])
+    bundle { language { enableSplit = false } }
+    buildFeatures {
+        buildConfig true
+        viewBinding true
+    }
+    packaging { jniLibs { useLegacyPackaging true } } // compressed: updates are almost half the size
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            if (releaseStore) signingConfig signingConfigs.distribution
+        }
+    }
+    splits {
+        abi {
+            enable true
+            universalApk true
+            reset()
+            include "arm64-v8a", "armeabi-v7a", "x86_64" // x86_64 is only for the emulator
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation "com.google.android.material:material:1.14.0"
+    testImplementation "junit:junit:4.13.2"
+    testImplementation "org.json:json:20250517"
+    implementation files("libs/sherpa-onnx-static-link-onnxruntime-2.0.4.aar")
+}
+
+tasks.register("sendUpdate") {
+    description = "Builds this code without the keys and publishes it; the tablet installs it by itself."
+    dependsOn "assembleRelease"
+    doLast {
+        def out = layout.buildDirectory.dir("update").get().asFile
+        delete out
+        copy {
+            from(layout.buildDirectory.dir("outputs/apk/release")) { include "*.apk"; exclude "*x86_64*", "*universal*" }
+            into out
+        }
+        new File(out, "version").text = android.defaultConfig.versionCode
+        def secrets = ["GEMINI_API_KEY", "YOUTUBE_API_KEY"].collect { keys.getProperty(it, "").trim() }.findAll()
+        fileTree(out).matching { include "*.apk" }.each { apk ->
+            zipTree(apk).matching { include "*.dex" }.each { dex ->
+                if (secrets.any { dex.getText("ISO-8859-1").contains(it) }) throw new GradleException("A key is inside $apk.name: nothing was sent.")
+            }
+        }
+        def git = { String... args ->
+            def p = new ProcessBuilder(["git", *args]).directory(out).redirectErrorStream(true).start()
+            p.inputStream.eachLine { println it }
+            if (p.waitFor()) throw new GradleException("git ${args.join(" ")} failed: nothing was sent.")
+        }
+        git "init", "-q", "-b", "updates"
+        git "add", "."
+        git "-c", "user.name=Nida", "-c", "user.email=zaki@localhost", "commit", "-q", "-m", "Update ${android.defaultConfig.versionName}"
+        git "push", "--force", "https://github.com/${repo}.git", "updates" // only ever holds the latest update
+    }
+}
+
+
+// Explicit local setup only. No credentials in command arguments, Gradle outputs or APKs.
+tasks.register("seedDebugKeys") {
+    description = "Send missing local keys over USB to an already installed, trusted debug build."
+    doLast {
+        def values = ["GEMINI_API_KEY", "YOUTUBE_API_KEY"].collect { keys.getProperty(it, "").trim() }
+        if (!values[0] || !values.every { it ==~ /[!-~]*/ }) throw new GradleException("Check local API key settings.")
+        def process = new ProcessBuilder(android.adbExecutable.absolutePath, "-d", "shell", "-T",
+            "run-as app.zaki sh -c 'umask 077 && cat > nida.tmp && mv nida.tmp nida.keys'")
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        process.outputStream.withWriter("UTF-8") { it.write(values.join("\n") + "\n") }
+        if (process.waitFor()) throw new GradleException("Connect one trusted USB device with Nida debug installed.")
+    }
+}

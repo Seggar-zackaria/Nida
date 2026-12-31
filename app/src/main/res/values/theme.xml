@@ -1,0 +1,54 @@
+<resources>
+    <color name="lime">#D6F785</color>
+    <color name="ink">#102F29</color>
+    <color name="forest">#005849</color>
+    <color name="mist">#DFEEE7</color>
+    <color name="paper">#F7FAF4</color>
+
+    <style name="NidaTheme" parent="Theme.Material3Expressive.Light.NoActionBar.FocusRings">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="colorPrimary">@color/forest</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorPrimaryContainer">@color/lime</item>
+        <item name="colorOnPrimaryContainer">@color/ink</item>
+        <item name="colorSecondary">@color/forest</item>
+        <item name="colorSecondaryContainer">@color/mist</item>
+        <item name="colorOnSecondaryContainer">@color/ink</item>
+        <item name="colorSurface">@color/paper</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorOnSurfaceVariant">@color/forest</item>
+        <item name="colorSurfaceContainerHigh">@color/mist</item>
+        <item name="materialButtonStyle">@style/NidaPrimary</item>
+    </style>
+
+    <style name="NidaPrimary" parent="Widget.Material3Expressive.Button">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.Medium</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:minHeight">68dp</item>
+        <item name="iconSize">28dp</item>
+        <item name="iconPadding">12dp</item>
+        <item name="iconGravity">textStart</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <style name="NidaSetting" parent="Widget.Material3Expressive.Button.TonalButton">
+        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.Medium.Square</item>
+        <item name="iconGravity">textStart</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="StatusShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">36dp</item>
+        <item name="cornerSizeBottomRight">10dp</item>
+    </style>
+</resources>

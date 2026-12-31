@@ -1,0 +1,63 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+    <LinearLayout style="@style/ScreenColumn">
+        <com.google.android.material.textview.MaterialTextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:accessibilityHeading="true" android:text="@string/title"
+            android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium.Emphasized"
+            android:drawableStart="@drawable/nida" android:drawablePadding="8dp"
+            android:gravity="center_vertical" />
+
+        <LinearLayout style="@style/Panes">
+            <LinearLayout style="@style/Pane">
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Material3.CardView.Filled"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                    app:shapeAppearance="@style/StatusShape" app:cardPreventCornerOverlap="false">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp" android:clipToPadding="false">
+                        <ImageView android:id="@+id/emblem" android:layout_width="104dp" android:layout_height="104dp"
+                            android:padding="24dp" android:background="@drawable/emblem"
+                            app:tint="?attr/colorPrimaryContainer" android:importantForAccessibility="no" />
+                        <com.google.android.material.textview.MaterialTextView android:id="@+id/status"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp" android:gravity="center"
+                            android:accessibilityHeading="true" android:textColor="?attr/colorOnPrimaryContainer"
+                            android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium.Emphasized" />
+                        <com.google.android.material.textview.MaterialTextView android:id="@+id/example"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp" android:background="@drawable/bubble"
+                            android:paddingHorizontal="20dp" android:paddingVertical="12dp"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                            android:textColor="?attr/colorOnSurface" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.button.MaterialButton android:id="@+id/primary" style="@style/NidaPrimary" />
+                <LinearLayout android:id="@+id/controls" android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/wake" style="@style/NidaSetting"
+                        android:layout_marginEnd="8dp" android:contentDescription="@string/name_title" app:icon="@drawable/ic_edit" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/toggle" style="@style/NidaSetting"
+                        android:text="@string/turn_off" app:icon="@drawable/ic_power" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/Pane">
+                <com.google.android.material.textview.MaterialTextView
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleLarge.Emphasized"
+                    android:accessibilityHeading="true" android:text="@string/access" />
+                <GridLayout android:id="@+id/tiles" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginStart="-4dp" android:layout_marginEnd="-4dp" android:layout_marginTop="4dp" android:columnCount="@integer/tiles" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/privacy"
+                    style="@style/Widget.Material3Expressive.Button.TextButton"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal" android:layout_marginTop="8dp" android:minHeight="48dp"
+                    android:text="@string/privacy_title" app:icon="@drawable/ic_shield" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

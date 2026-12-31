@@ -1,0 +1,47 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:fitsSystemWindows="true">
+    <com.google.android.material.appbar.MaterialToolbar android:id="@+id/toolbar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        app:title="@string/keys" app:navigationIcon="?attr/homeAsUpIndicator"
+        app:navigationContentDescription="@string/up" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+        <LinearLayout style="@style/ScreenColumn">
+            <LinearLayout style="@style/Panes">
+                <LinearLayout style="@style/Pane">
+                    <com.google.android.material.card.MaterialCardView style="@style/KeyCard">
+                        <LinearLayout style="@style/KeyBody">
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                                <ImageView style="@style/KeyIcon" android:contentDescription="@null" android:src="@drawable/ic_spark" app:tint="?attr/colorPrimaryContainer" />
+                                <com.google.android.material.textview.MaterialTextView style="@style/KeyTitle" android:text="@string/gemini_use" />
+                                <com.google.android.material.button.MaterialButton android:id="@+id/gemini_help"
+                                    style="@style/KeyHelp" android:contentDescription="@string/gemini_help" />
+                            </LinearLayout>
+                            <com.google.android.material.textfield.TextInputLayout android:id="@+id/geminiBox" style="@style/KeyBox">
+                                <com.google.android.material.textfield.TextInputEditText android:id="@+id/gemini" style="@style/KeyField" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+                <LinearLayout style="@style/Pane">
+                    <com.google.android.material.card.MaterialCardView style="@style/KeyCard">
+                        <LinearLayout style="@style/KeyBody">
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                                <ImageView style="@style/KeyIcon" android:contentDescription="@null" android:src="@drawable/ic_search" app:tint="?attr/colorPrimaryContainer" />
+                                <com.google.android.material.textview.MaterialTextView style="@style/KeyTitle" android:text="@string/youtube_use" />
+                                <com.google.android.material.button.MaterialButton android:id="@+id/youtube_help"
+                                    style="@style/KeyHelp" android:contentDescription="@string/youtube_help" />
+                            </LinearLayout>
+                            <com.google.android.material.textfield.TextInputLayout android:id="@+id/youtubeBox" style="@style/KeyBox">
+                                <com.google.android.material.textfield.TextInputEditText android:id="@+id/youtube" style="@style/KeyField" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton android:id="@+id/save"
+                style="@style/NidaPrimary" android:layout_marginTop="0dp" android:text="@string/save" app:icon="@drawable/ic_check" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

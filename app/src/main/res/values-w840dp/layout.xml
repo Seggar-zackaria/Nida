@@ -1,0 +1,20 @@
+<!-- A tablet lying on its side: the two halves of a screen stand next to each other. -->
+<resources>
+    <dimen name="column">840dp</dimen>
+    <integer name="tiles">2</integer>
+    <style name="Panes">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:layout_marginStart">-12dp</item> <!-- the panes' own outer margins -->
+        <item name="android:layout_marginEnd">-12dp</item>
+        <item name="android:baselineAligned">false</item>
+    </style>
+    <style name="Pane">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginHorizontal">12dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+</resources>
