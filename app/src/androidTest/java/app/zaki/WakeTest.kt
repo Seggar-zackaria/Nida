@@ -11,10 +11,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 
-/**
- * Has the device's own text-to-speech voices say the wake name and ordinary sentences, and runs the real detector on them.
- * Real recordings are better: put zaki_*.wav (must wake) and other_*.wav (must not) in src/androidTest/assets, 16-bit mono.
- */
 class WakeTest : Instrumentation() {
     private val log = StringBuilder()
     private var ok = true
@@ -32,81 +28,134 @@ class WakeTest : Instrumentation() {
     }
 
     override fun onStart() {
-        logic()
-        if (smoke) {
-            // No key, microphone input, speech upload or video launch.
-            for ((name, phones) in WakeNames.presets) {
-                wake.learned = phones
-                expect("$name detector initializes", !run(ShortArray(RATE)))
-            }
-            wake.learned = ""
-            val activity = startActivitySync(android.content.Intent(targetContext, MainActivity::class.java)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-            waitForIdleSync()
-            expect("setup opens", activity is MainActivity)
-            runOnMainSync {
-                val rings = android.util.TypedValue()
-                expect("Expressive focus rings enabled", activity.theme.resolveAttribute(
-                    com.google.android.material.R.attr.focusRingsEnabled, rings, true) && rings.data != 0)
-                val primary = activity.findViewById<android.view.View>(R.id.primary)
-                expect("Material primary button has a large touch target",
-                    primary is com.google.android.material.button.MaterialButton &&
-                        primary.height >= 48 * activity.resources.displayMetrics.density)
-            }
-            val keys = startActivitySync(android.content.Intent(targetContext, KeysActivity::class.java)
-                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-            waitForIdleSync()
-            runOnMainSync {
-                expect("key fields remain private", listOf(R.id.gemini, R.id.youtube).all { id ->
-                    val field = keys.findViewById<android.view.View>(id)
-                    field is com.google.android.material.textfield.TextInputEditText &&
-                        !field.isSaveEnabled && field.transformationMethod is android.text.method.PasswordTransformationMethod
-                })
-                expect("Material key help opens", keys.findViewById<android.view.View>(R.id.gemini_help).performClick())
-            }
-            waitForIdleSync()
-            sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
-            waitForIdleSync()
-            runOnMainSync { keys.finish() }
-            waitForIdleSync()
-            if (android.os.Build.MODEL.contains("sdk") && targetContext.packageManager
-                    .getLaunchIntentForPackage("com.google.android.youtube") != null) {
-                expect("YouTube launcher accepts an open-only handoff", YouTube(targetContext).launch())
-            }
-            wake.release()
-            finish(if (ok) Activity.RESULT_OK else Activity.RESULT_CANCELED, Bundle().apply { putString("stream", "$log\n") })
-            return
+        checkCoreBehavior()
+        if (smoke) runSmokeChecks() else runDetectorChecks()
+        wake.release()
+        finish(if (ok) Activity.RESULT_OK else Activity.RESULT_CANCELED, Bundle().apply { putString("stream", "$log\n") })
+    }
+
+    private fun runSmokeChecks() {
+        for (name in listOf("Karim", "ياسمين")) {
+            wake.learned = Pronunciation.variants(name).take(8).withIndex().joinToString("/") { (index, sounds) -> "$sounds :1.2 #0.10 @$index" }
+            expect("$name detector initializes", !run(ShortArray(RATE)))
         }
+        targetContext.settings.edit().clear().commit()
+        val welcome = startWelcome()
+        checkWelcome(welcome)
+        targetContext.saveWakeName("Karim", wake.learned)
+        targetContext.welcomed = true
+        val activity = startActivitySync(android.content.Intent(targetContext, MainActivity::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        waitForIdleSync()
+        expect("setup opens", activity is MainActivity)
+        runOnMainSync {
+            val rings = android.util.TypedValue()
+            expect("Expressive focus rings enabled", activity.theme.resolveAttribute(
+                com.google.android.material.R.attr.focusRingsEnabled, rings, true) && rings.data != 0)
+            val lines = listOf(R.id.keys_line, R.id.permissions_line, R.id.privacy_line).map { activity.findViewById<android.view.View>(it) }
+            expect("the panel has three lines with large touch targets",
+                lines.all { it.isShown && it.height >= 48 * activity.resources.displayMetrics.density })
+        }
+        runOnMainSync {
+            val fields = listOf(GEMINI, YOUTUBE).map { activity.window.decorView.findViewWithTag<android.view.View>(it) }
+            expect("key fields remain private", fields.all { field ->
+                field is com.google.android.material.textfield.TextInputEditText &&
+                    !field.isSaveEnabled && field.transformationMethod is android.text.method.PasswordTransformationMethod
+            })
+            activity.findViewById<android.view.View>(R.id.keys_line).performClick()
+            activity.findViewById<android.view.ViewGroup>(R.id.keys_page).getChildAt(0).performClick()
+            val secure = android.view.WindowManager.LayoutParams.FLAG_SECURE
+            expect("the keys page opens inside the app, hidden from screenshots",
+                fields.first().isShown && activity.window.attributes.flags and secure != 0)
+            (activity as MainActivity).onBackPressedDispatcher.onBackPressed()
+            expect("back returns to the panel", !fields.first().isShown && activity.findViewById<android.view.View>(R.id.keys_line).isShown &&
+                activity.window.attributes.flags and secure == 0)
+        }
+        checkTurnOff(activity)
+        waitForIdleSync()
+        if (android.os.Build.MODEL.contains("sdk") && targetContext.packageManager
+                .getLaunchIntentForPackage("com.google.android.youtube") != null) {
+            expect("YouTube launcher accepts an open-only handoff", YouTube(targetContext).launch())
+        }
+    }
+
+    private fun checkTurnOff(activity: Activity) {
+        uiAutomation.grantRuntimePermission(targetContext.packageName, android.Manifest.permission.RECORD_AUDIO)
+        uiAutomation.grantRuntimePermission(targetContext.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = targetContext.getSystemService(android.app.NotificationManager::class.java)
+        activity.startForegroundService(android.content.Intent(activity, WakeService::class.java))
+        expect("the notification can turn Nida off", becomesTrue { notifications.activeNotifications.any { it.notification.bigContentView != null } })
+        expect("Nida listens", becomesTrue { WakeService.status == R.string.waiting })
+        runOnMainSync {
+            val card = notifications.activeNotifications.single().notification.bigContentView.apply(activity, android.widget.FrameLayout(activity))
+            card.findViewById<android.view.View>(R.id.turn_off).performClick()
+        }
+        expect("turning off stops listening, clears the notification and closes the screen", becomesTrue {
+            WakeService.status == R.string.inactive && notifications.activeNotifications.isEmpty() && activity.isFinishing
+        })
+        expect("Nida stays off", targetContext.listeningDisabled)
+    }
+
+    private fun becomesTrue(condition: () -> Boolean) = (1..100).any { Thread.sleep(100); condition() }
+
+    private fun startWelcome(): Activity {
+        val monitor = addMonitor(WelcomeActivity::class.java.name, null, false)
+        targetContext.startActivity(android.content.Intent(targetContext, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        return requireNotNull(monitor.waitForActivityWithTimeout(15_000)) { "The welcome did not open" }
+    }
+
+    private fun checkWelcome(welcome: Activity) {
+        val pages = welcome.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.pages)
+        val next = welcome.findViewById<android.view.View>(R.id.next)
+        repeat(3) { runOnMainSync { next.performClick() }; Thread.sleep(700) }
+        runOnMainSync {
+            expect("first start welcomes, then asks for a name", pages.currentItem == 3 && !next.isShown)
+            expect("nothing further opens without a name", pages.adapter?.itemCount == 4)
+            val field = welcome.findViewById<android.widget.EditText>(R.id.name)
+            field.setText("Al")
+            welcome.findViewById<android.view.View>(R.id.use_name).performClick()
+            expect("a name that is too short is refused",
+                welcome.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.name_box).error != null)
+            welcome.finish()
+        }
+        Thread.sleep(500)
+    }
+
+    private fun runDetectorChecks() {
         val clips = synthesize() + context.assets.list("")!!.filter { it.endsWith(".wav") }
             .map { it to context.assets.open(it).use { s -> s.readBytes() } }
         val (names, others) = clips.partition { it.first.startsWith("zaki_") }
+        val started = System.nanoTime()
+        wake.learned = NameTeacher(targetContext).learn("Zaki").orEmpty()
+        expect("learns the typed name", wake.learned.isNotEmpty())
+        log.append("\nINFO learned it in ${(System.nanoTime() - started) / 1_000_000_000} s")
         val woken = names.filter { wakes(it.second) }.map { it.first }
         val missed = names.map { it.first } - woken.toSet()
-        // The name in the middle of talking: five seconds of speech and a short breath come first.
+        if (names.isEmpty() || others.isEmpty()) {
+            expect("wake and control clips available", false)
+            return
+        }
         val talk = readWav(others.firstOrNull { it.first.contains("fr") }?.second ?: others.first().second).copyOf(RATE * 5) + ShortArray(RATE * 4 / 10)
         val missedInTalk = names.filterNot { wakes(it.second, talk) }.map { it.first }
         expect("wakes right after other speech for ${names.size - missedInTalk.size}/${names.size}; missed $missedInTalk", missedInTalk.size <= names.size * 0.15)
         val falseAlarms = others.filter { wakes(it.second) }.map { it.first }
         expect("wakes for ${woken.size}/${names.size}; missed $missed", missed.size <= names.size * 0.15)
         expect("false alarms ${falseAlarms.size}/${others.size}: $falseAlarms", falseAlarms.isEmpty())
-        // Another name: a speaker says it three times, then again at two other speeds.
-        val ordinary = clips.filter { it.first.startsWith("other1_") }.map { readWav(it.second) }
-        for ((speaker, own) in learning.map { it.name.substringAfter("_") to readWav(it.readBytes()) }.groupBy({ it.first }, { it.second })) {
-            val learned = wake.learn(own.take(3).map { it + ShortArray(RATE) }, ordinary)
-            val again = own.drop(3).count { run(it + ShortArray(RATE * 2)) }
-            val wrong = others.filter { wakes(it.second) }.map { it.first }
-            val zaki = names.count { wakes(it.second) }
-            expect("learns \"Yasmine\" from $speaker: wakes $again/2, answers $zaki times to Zaki, false alarms ${wrong.size}/${others.size}: $wrong",
-                learned && again == 2 && zaki == 0 && wrong.isEmpty())
-        }
-        val zaki = names.filter { it.first.startsWith("zaki_fr-") && it.first.endsWith("-local.wav") }.take(3).map { readWav(it.second) }
-        expect("goes back to its own Zaki when taught \"Zaki\"", wake.learn(zaki, ordinary) && wake.learned.isEmpty())
-        expect("refuses a name that is too short", !wake.learn(listOf(ShortArray(RATE * 2)), ordinary))
+        checkOtherName(others, names)
         log.append("\nINFO detector used ${cpuMs * 100 / audioMs.coerceAtLeast(1)}% of one core over ${audioMs / 1000}s of speech")
-        finish(if (ok) Activity.RESULT_OK else Activity.RESULT_CANCELED, Bundle().apply { putString("stream", "$log\n") })
     }
 
-    private val wake by lazy { WakeWord(targetContext.assets, Room()) } // one detector for all clips, as in real life
+    private fun checkOtherName(others: List<Pair<String, ByteArray>>, names: List<Pair<String, ByteArray>>) {
+        val learned = NameTeacher(targetContext).learn("Yasmine")
+        expect("learns a second typed name", learned != null)
+        wake.learned = learned.orEmpty()
+        val heard = learning.count { run(readWav(it.readBytes()) + ShortArray(RATE * 2)) }
+        val wrong = others.filter { wakes(it.second) }.map { it.first }
+        expect("wakes for \"Yasmine\" $heard/${learning.size}, answers ${names.count { wakes(it.second) }} times to Zaki, false alarms ${wrong.size}/${others.size}: $wrong",
+            heard >= learning.size * 0.85 && names.none { wakes(it.second) } && wrong.isEmpty())
+    }
+
+    private val wake by lazy { WakeWord(targetContext.assets, Room()) }
     private var learning = emptyList<File>()
     private var cpuMs = 0L
     private var audioMs = 0L
@@ -125,7 +174,6 @@ class WakeTest : Instrumentation() {
         return woke
     }
 
-    /** Clips are cached on the device, so only the first run is slow. */
     private fun synthesize(): List<Pair<String, ByteArray>> {
         val dir = File(targetContext.cacheDir, "voices").apply { mkdirs() }
         if (dir.list().isNullOrEmpty()) {
@@ -156,7 +204,7 @@ class WakeTest : Instrumentation() {
                 }
                 tts.setSpeechRate(1f)
                 texts.forEachIndexed { i, text ->
-                    if (i > 0 && !voice.name.endsWith("-local")) return@forEachIndexed // enough ordinary speech
+                    if (i > 0 && !voice.name.endsWith("-local")) return@forEachIndexed
                     val id = "${if (i == 0) "zaki" else "other$i"}_${voice.name}"
                     tts.synthesizeToFile(text, null, File(dir, "$id.wav"), id)
                     done.tryAcquire(10, TimeUnit.SECONDS)
@@ -169,8 +217,8 @@ class WakeTest : Instrumentation() {
         return (files - learning.toSet()).map { it.name to it.readBytes() }
     }
 
-    private fun logic() {
-        val loud = ShortArray(CHUNK) { if (it % 2 == 0) 120 else -120 } // ordinary speech from a metre away
+    private fun checkCoreBehavior() {
+        val loud = ShortArray(CHUNK) { if (it % 2 == 0) 120 else -120 }
         val silent = ShortArray(CHUNK) { if (it % 2 == 0) 8 else -8 }
         val a = Endpointer(Room())
         repeat(5) { a.done(silent, CHUNK) }
@@ -185,7 +233,7 @@ class WakeTest : Instrumentation() {
         val v = Following()
         var up = true
         fun look(times: Int, sound: Boolean) = (1..times).mapNotNull { v.look(sound) { up } }
-        look(300, true) // ten minutes
+        look(300, true)
         look(1, true)
         up = false
         expect("says once that the internet is gone, but only when the video goes quiet",

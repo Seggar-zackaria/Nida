@@ -1,30 +1,21 @@
 <resources>
-    <string name="ask">Que veux-tu écouter ?</string>
-    <string name="unclear">Je n\'ai pas compris. Que veux-tu écouter ?</string>
-    <string name="not_found">Je ne l\'ai pas trouvé. Que veux-tu écouter ?</string>
+    <string name="ask">Je suis là ! Que veux-tu écouter ?</string>
+    <string name="unclear">Pardon, je n\'ai pas bien compris. Que veux-tu écouter ?</string>
+    <string name="not_found">Je ne l\'ai pas trouvé. Que veux-tu écouter d\'autre ?</string>
     <string name="failed">Je n\'arrive pas à me connecter. Réessaie dans un moment.</string>
-    <string name="battery">La batterie est à %d pour cent. Il faut brancher la tablette.</string>
-    <string name="cut">Internet est coupé. Je te préviens quand il revient.</string>
+    <string name="battery">Il me reste %d pour cent de batterie. Branche-moi, s’il te plaît.</string>
+    <string name="cut">Internet est coupé. Ne t\'inquiète pas, je te préviens quand il revient.</string>
     <string name="back">Internet est revenu.</string>
-    <string name="suggest">Je te propose. %s. Lequel veux-tu ? Ou dis-moi un autre sujet.</string>
+    <string name="suggest">Voilà ce que je te propose.\n%s\nLequel veux-tu ? Ou dis-moi un autre sujet.</string>
     <string-array name="ordinals">
         <item>Le premier</item>
         <item>Le deuxième</item>
         <item>Le troisième</item>
     </string-array>
-    <string name="name_new">Dis le nouveau nom.</string>
-    <string name="name_again">Encore une fois.</string>
-    <string name="name_wait">J\'apprends ce nom. Cela peut prendre quelques minutes.</string>
-    <string name="name_check">Dis-le une dernière fois, pour vérifier.</string>
-    <string name="name_done">C\'est bon. Appelle-moi comme ça.</string>
-    <string name="name_failed">Je n\'ai pas réussi, alors je garde l\'ancien nom. Essaie un nom plus long.</string>
     <string name="ordinary">Bonjour à tous, aujourd\'hui nous allons parler de la musique, des taxis et de la cuisine de nos grands-mères. Qui a dit que c\'était facile ? Il faut choisir les ingrédients, casser les œufs, et surtout prendre son temps. Demain, le ciel sera couvert sur la côte, avec quelques éclaircies dans l\'après-midi.</string>
     <string name="need_keys">Ajouter la clé Gemini</string>
-    <string name="keys">Clés API</string>
     <string name="gemini_label">Clé Gemini</string>
     <string name="youtube_label">Clé YouTube</string>
-    <string name="gemini_help">Obtenir une clé Gemini</string>
-    <string name="youtube_help">Obtenir une clé YouTube</string>
     <string name="gemini_guide">1. Connectez-vous avec un compte Google.\n\n2. Touchez « Créer une clé API ».\n\n3. Copiez la clé, revenez ici et collez-la.</string>
     <string name="youtube_guide">1. Connectez-vous. Créez un projet s’il le demande.\n\n2. Touchez « Activer ».\n\n3. « Identifiants », « Créer des identifiants », « Clé API ».\n\n4. Limitez-la à « YouTube Data API v3 ». Laissez les applications sur « Aucune ».\n\n5. Copiez la clé, revenez ici et collez-la.</string>
     <string name="open_site">Ouvrir le site</string>
@@ -40,46 +31,103 @@
     <string name="speaking">Réponse vocale</string>
     <string name="inactive">Écoute désactivée</string>
     <string name="mic_failed">Micro indisponible. Nouvel essai en cours.</string>
-    <string name="stop_unknown">Je ne peux pas confirmer la pause.</string>
+    <string name="stop_unknown">J\'ai demandé la pause, mais je ne sais pas si la vidéo s\'est arrêtée.</string>
     <string name="launch_failed">Impossible d’ouvrir YouTube. Vérifiez le verrouillage, l’installation de YouTube et la superposition.</string>
-    <string name="no_history">Je ne connais pas la dernière vidéo. Dites « mets » puis le titre.</string>
-    <string name="no_history_end">Dernière vidéo inconnue. Rappelez-moi avec le titre.</string>
-    <string name="confirm_last">Historique inconnu. Ouvrir la dernière vidéo demandée depuis le début ?</string>
+    <string name="no_history">Je ne connais pas la dernière vidéo. Dis « mets », puis le titre.</string>
+    <string name="no_history_end">Je ne connais pas la dernière vidéo. Appelle-moi et dis-moi le titre.</string>
+    <string name="confirm_last">Tu veux la dernière vidéo que tu m\'as demandée, depuis le début ?</string>
     <string name="search_key">Ajoutez une clé YouTube dans Nida pour rechercher une vidéo.</string>
-    <string name="request_video">Je vais demander à YouTube de lire %s</string>
-    <string name="done">Rappelez-moi quand vous voulez.</string>
+    <string-array name="playing">
+        <item>D\'accord, la voilà.</item>
+        <item>Avec plaisir, je l\'ai trouvée.</item>
+        <item>Voilà, bonne écoute.</item>
+    </string-array>
+    <string name="done">Appelle-moi quand tu veux.</string>
     <string name="api_rejected">Demande refusée. Vérifiez les clés Google et les services.</string>
     <string name="quota">Limite de demandes atteinte. Réessayez plus tard.</string>
-    <string name="unverified">Demande envoyée. Je ne peux pas confirmer la lecture.</string>
-    <string name="learn">Apprendre un nom à la voix</string>
-    <string name="custom">Nom appris</string>
-    <string name="name_title">Choisir un nom d’appel</string>
+    <string name="unverified">J\'ai demandé la vidéo, mais elle n\'a pas l\'air de démarrer. Appelle-moi pour réessayer.</string>
     <string name="example">%s, mets la sourate Al-Kahf</string>
-    <string name="custom_example">…, mets la sourate Al-Kahf</string>
     <string name="talk">Parler maintenant</string>
-    <string name="turn_off">Arrêter</string>
-    <string name="turn_on">Activer l’écoute</string>
     <string name="access">Réglages</string>
     <string name="media_access">Nida · Lecture YouTube</string>
-    <string name="media_info">Facultatif. L’accès aux notifications permet de vérifier et reprendre une session YouTube disponible. Nida ne lit pas vos messages.</string>
-    <string name="privacy">Détection du nom sur l’appareil. Gemini reçoit un court extrait vocal incluant le début de la demande. YouTube reçoit les mots de recherche.</string>
-    <string name="saved">Enregistrée</string>
     <string name="setup_error">Ouvrez Nida dans les paramètres du système.</string>
     <string name="title">Nida</string>
     <string name="starting">Activation du micro…</string>
     <string name="overlay_hint">Trouvez Nida dans la liste et activez-le</string>
     <string name="setup">Pas encore à l’écoute</string>
-    <string name="waiting_custom">Dites le nom appris</string>
-    <string name="mic">Micro</string>
-    <string name="overlay">Par-dessus les applis</string>
-    <string name="always">Toujours actif</string>
-    <string name="media">Contrôle YouTube</string>
+    <string name="mic">Micro<small>\nEntend son nom</small></string>
+    <string name="overlay">Par-dessus les applis<small>\nOuvre YouTube</small></string>
+    <string name="always">Toujours actif<small>\nNe s’endort jamais</small></string>
+    <string name="media">Contrôle YouTube<small>\nPause, reprise</small></string>
     <string name="updates">Mises à jour</string>
     <string name="privacy_title">Confidentialité</string>
     <string name="key_hint">Collez la clé</string>
-    <string name="gemini_use"><b>Gemini</b>\nComprend la voix</string>
-    <string name="youtube_use"><b>YouTube</b>\nTrouve les vidéos</string>
     <string name="key_wrong">Google ne reconnaît pas cette clé. Copiez-la à nouveau.</string>
-    <string name="key_blocked">Cette clé n’est pas autorisée pour ce service. Touchez ⓘ.</string>
-    <string name="up">Retour</string>
+    <string name="wake_name">Nom d’appel</string>
+    <string-array name="topics">
+        <item>récitation du Coran apaisante</item>
+        <item>histoires des prophètes en islam</item>
+        <item>vie du prophète Mohammed</item>
+        <item>histoires des compagnons du prophète</item>
+        <item>explication du Coran</item>
+        <item>rappel islamique</item>
+        <item>invocations islamiques</item>
+        <item>les noms d’Allah expliqués</item>
+        <item>récits du Coran</item>
+        <item>conférence islamique</item>
+    </string-array>
+    <string name="key_blocked">Cette clé n’est pas autorisée pour ce service. Suivez les étapes ci-dessous.</string>
+    <string name="key_other">C’est la clé %s. Elle est enregistrée au bon endroit.</string>
+    <string name="next">Suivant</string>
+    <string name="name_use">Utiliser ce nom</string>
+    <string name="name_learning">J’apprends ce nom… 1 à 2 min</string>
+    <string name="name_hint">Écrivez un nom</string>
+    <string name="name_short">Nom trop court. Essayez-en un plus long.</string>
+    <string name="name_hard">Nom difficile à reconnaître. Essayez-en un autre.</string>
+    <string name="slide_voice">Tout à la voix</string>
+    <string name="slide_call">Appelez-le</string>
+    <string name="slide_rest">Il fait le reste</string>
+    <string name="step_name">Son nom ?</string>
+    <string name="step_access">Autorisations</string>
+    <string-array name="slide_voice_points">
+        <item>Sans toucher l’écran</item>
+        <item>Arabe, darja ou français</item>
+    </string-array>
+    <string-array name="slide_call_points">
+        <item>Dites son nom</item>
+        <item>Demandez une vidéo</item>
+    </string-array>
+    <string-array name="slide_rest_points">
+        <item>Ouvre YouTube</item>
+        <item>Propose des idées</item>
+        <item>Pause, reprise, volume</item>
+    </string-array>
+    <string-array name="step_name_points">
+        <item>Au moins deux syllabes</item>
+    </string-array>
+    <string-array name="step_access_points">
+        <item>Il ne lit pas vos messages</item>
+    </string-array>
+    <string-array name="step_gemini_points">
+        <item>Comprend la voix</item>
+    </string-array>
+    <string-array name="step_youtube_points">
+        <item>Trouve les vidéos</item>
+    </string-array>
+    <string name="restricted">Android bloque ? Touchez ici</string>
+    <string name="restricted_hint">⋮ puis « Autoriser les paramètres restreints »</string>
+    <string name="keys">Clés</string>
+    <string name="add">Ajouter</string>
+    <string name="allow">Autoriser</string>
+    <string name="left">Reste %d</string>
+    <string name="complete">Fait</string>
+    <string name="go_back">Retour</string>
+    <string name="turn_off">Éteindre</string>
+    <string name="turned_off">Je m’éteins. Ouvre Nida pour me rallumer.</string>
+    <string name="notification">Notification<small>\nPour éteindre Nida</small></string>
+    <string name="privacy_name">Son nom est reconnu sur cet appareil.</string>
+    <string name="privacy_voice">Une fois appelé, un court extrait de voix part vers Google Gemini.</string>
+    <string name="privacy_speech">Les phrases et les titres qu’il lit à voix haute passent par Gemini.</string>
+    <string name="privacy_search">Les mots de recherche vont à YouTube.</string>
+    <string name="privacy_messages">Il ne lit jamais vos messages.</string>
 </resources>

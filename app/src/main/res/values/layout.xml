@@ -1,14 +1,5 @@
 <resources>
-    <item name="column" type="dimen" format="integer">-1</item> <!-- match_parent; wider screens cap it -->
-    <integer name="tiles">2</integer>
-    <style name="Panes">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:orientation">vertical</item>
-    </style>
-    <style name="Pane">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:orientation">vertical</item>
-    </style>
+    <item name="welcome_column" type="dimen" format="integer">-1</item>
+    <item name="welcome_page" type="dimen" format="integer">-1</item>
+    <integer name="welcome_gravity">48</integer>
 </resources>

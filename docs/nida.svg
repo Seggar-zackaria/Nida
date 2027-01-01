@@ -1,6 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 80 80" role="img" aria-labelledby="title">
-  <title id="title">Nida — a voice waveform forming a play symbol</title>
-  <rect width="80" height="80" rx="23" fill="#D6F785"/>
-  <!-- Same foreground and inset as the Android launcher icon. -->
-  <path transform="translate(16 16)" fill="#005849" d="M4,21a3,3 0,0 1,6 0v6a3,3 0,0 1,-6 0zM14,11a3,3 0,0 1,6 0v26a3,3 0,0 1,-6 0zM25,15Q25,10 29,13L43,22Q46,24 43,26L29,35Q25,38 25,33Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 1200 1200" role="img" aria-labelledby="title">
+  <title id="title">Nida — a ribbon shaped like the letter N, calling out with sound waves</title>
+  <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="260" y1="650" x2="480" y2="430"><stop offset="0" stop-color="#05D2FE"/><stop offset="1" stop-color="#0290FC"/></linearGradient>
+  <rect width="1200" height="1200" rx="280" fill="#03045E"/>
+  <g transform="translate(-45 119)">
+    <path fill="url(#fold)" d="M312 440C340 390 400 375 440 390C485 410 510 462 526 490C484 492 470 530 446 568C402 640 345 663 224 663Q215 662 218 652C246 574 274 504 312 440Z"/>
+    <path fill="#00A2FF" d="M779 428Q779 417 790 414C846 402 886 440 886 495Q886 518 877 541C852 590 806 590 778 547Q787 498 779 428Z"/>
+    <path fill="#1AF0FF" d="M312 440C360 356 420 311 490 311C560 311 616 351 660 401C706 454 742 508 778 547C812 580 856 578 880 537C848 614 800 665 732 665C664 665 612 604 574 554C546 518 522 486 500 458C446 392 374 388 312 440Z"/>
+    <g fill="none" stroke="#1AF0FF" stroke-linecap="round"><path stroke-width="48" d="M889 380C956 420 970 500 931 568"/><path stroke-width="50" d="M966 321C1066 393 1076 548 989 637"/></g>
+  </g>
 </svg>

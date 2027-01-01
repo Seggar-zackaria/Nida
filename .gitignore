@@ -27,5 +27,4 @@ captures/
 .gradle/
 .kotlin/
 build/
-# Voice recordings for the wake test are personal: keep them local.
 app/src/androidTest/assets/

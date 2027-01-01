@@ -1,0 +1,8 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Detail">
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/box" style="@style/KeyBox">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/field" style="@style/KeyField" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/save" style="@style/DetailAction" android:text="@string/save" />
+    <TextView android:id="@+id/guide" style="@style/Note" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/site" style="@style/DetailLink" android:text="@string/open_site" />
+</LinearLayout>

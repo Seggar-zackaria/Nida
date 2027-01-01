@@ -1,97 +1,222 @@
 <resources>
-    <style name="ScreenColumn">
-        <item name="android:layout_width">@dimen/column</item>
+    <style name="Status">
+        <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_gravity">center_horizontal</item>
-        <item name="android:orientation">vertical</item>
-        <item name="android:paddingHorizontal">20dp</item>
-        <item name="android:paddingTop">16dp</item>
-        <item name="android:paddingBottom">32dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:paddingHorizontal">32dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textDirection">locale</item>
+        <item name="android:accessibilityHeading">true</item>
+        <item name="android:textColor">@color/blue_900</item>
+        <item name="android:textSize">32sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <style name="Example">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:paddingHorizontal">32dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textDirection">locale</item>
+        <item name="android:textColor">@color/blue_700</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <style name="MenuButton" parent="Widget.Material3.Button.IconButton">
+        <item name="android:layout_width">56dp</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_margin">8dp</item>
+        <item name="android:layout_gravity">top|start</item>
+        <item name="android:contentDescription">@string/access</item>
+        <item name="icon">@drawable/ic_menu</item>
+        <item name="iconSize">28dp</item>
+        <item name="iconTint">@color/blue_900</item>
     </style>
 
-    <!-- Outlined while it waits to be done, filled with a check once it is. -->
-    <style name="Tile" parent="Widget.Material3.CardView.Outlined">
-        <item name="android:layout_width">0dp</item>
+    <style name="Panel">
+        <item name="android:layout_width">336dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_gravity">start</item>
+        <item name="android:fitsSystemWindows">true</item>
+        <item name="android:background">@color/white</item>
+        <item name="android:clickable">true</item>
+        <item name="android:scrollbarThumbVertical">@color/blue_300</item>
+    </style>
+    <style name="PanelLogo">
+        <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_columnWeight">1</item>
-        <item name="android:layout_gravity">fill</item>
-        <item name="android:layout_margin">4dp</item>
-        <item name="android:minHeight">112dp</item>
-        <item name="android:checkable">true</item>
+        <item name="android:layout_marginStart">22dp</item>
+        <item name="android:layout_marginBottom">32dp</item>
+    </style>
+    <style name="Page">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:visibility">gone</item>
+        <item name="android:fitsSystemWindows">true</item>
+        <item name="android:background">@color/white</item>
+        <item name="android:clickable">true</item>
+    </style>
+    <style name="PageBar" parent="Widget.Material3.Toolbar">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginVertical">8dp</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="navigationIcon">?attr/homeAsUpIndicator</item>
+        <item name="navigationIconTint">@color/blue_900</item>
+        <item name="navigationContentDescription">@string/go_back</item>
+        <item name="titleTextAppearance">@style/PageTitle</item>
+        <item name="titleTextColor">@color/blue_900</item>
+    </style>
+    <style name="PageTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="PageContent">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="Row">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingStart">24dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingVertical">12dp</item>
+        <item name="android:drawablePadding">20dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="cardBackgroundColor">@color/tile</item>
-        <item name="cardForegroundColor">@android:color/transparent</item>
-        <item name="strokeColor">@color/tile_stroke</item>
-        <item name="strokeWidth">2dp</item>
-        <item name="checkedIcon">@drawable/ic_check</item>
-        <item name="checkedIconTint">?attr/colorPrimary</item>
-        <item name="checkedIconGravity">TOP_END</item>
-        <item name="checkedIconMargin">12dp</item>
-        <item name="shapeAppearance">@style/TileShape</item>
+        <item name="android:textColor">@color/blue_900</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
-    <style name="TileShape" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">20dp</item>
-    </style>
-
-    <style name="KeyCard" parent="Widget.Material3.CardView.Filled">
+    <style name="RowPair">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginBottom">16dp</item>
-        <item name="cardBackgroundColor">?attr/colorSecondaryContainer</item>
-        <item name="shapeAppearance">@style/TileShape</item>
+        <item name="android:minHeight">72dp</item>
+        <item name="android:paddingHorizontal">24dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
     </style>
-    <style name="KeyBody">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:orientation">vertical</item>
-        <item name="android:padding">16dp</item>
-    </style>
-    <style name="KeyTitle">
+    <style name="RowPairLabel">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:layout_marginHorizontal">16dp</item>
-        <item name="android:textDirection">locale</item>
-        <item name="android:textAppearance">@style/TextAppearance.Material3.TitleMedium</item>
-        <item name="android:textColor">?attr/colorOnSecondaryContainer</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:drawablePadding">20dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textColor">@color/blue_900</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
-    <style name="KeyIcon">
-        <item name="android:layout_width">56dp</item>
-        <item name="android:layout_height">56dp</item>
-        <item name="android:padding">14dp</item>
-        <item name="android:background">@drawable/emblem</item>
-        <item name="android:importantForAccessibility">no</item>
+    <style name="RowPairValue">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/blue_700</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="RowAction">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">16dp</item>
+        <item name="android:paddingVertical">10dp</item>
+        <item name="android:background">@drawable/action</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="PrivacyPoint" parent="Point">
+        <item name="android:paddingVertical">14dp</item>
+        <item name="android:drawablePadding">20dp</item>
+        <item name="android:textColor">@color/blue_900</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="FilledAction" parent="Widget.Material3.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="elevation">0dp</item>
+        <item name="cornerRadius">8dp</item>
+        <item name="android:textColor">@color/action_text</item>
+        <item name="backgroundTint">@color/action_dark</item>
+    </style>
+
+    <style name="Detail">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:visibility">gone</item>
+        <item name="android:background">@color/detail</item>
+        <item name="android:paddingVertical">16dp</item>
+    </style>
+    <style name="DetailAction" parent="FilledAction">
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:layout_marginHorizontal">24dp</item>
+        <item name="backgroundTint">@color/action_blue</item>
+    </style>
+    <style name="DetailLink" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginHorizontal">12dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/blue_700</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="cornerRadius">8dp</item>
+    </style>
+    <style name="Note">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+        <item name="android:paddingHorizontal">24dp</item>
+        <item name="android:textColor">@color/blue_800</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:lineSpacingMultiplier">1.15</item>
+        <item name="android:fontFamily">sans-serif</item>
     </style>
     <style name="KeyBox" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:layout_marginHorizontal">24dp</item>
         <item name="android:hint">@string/key_hint</item>
         <item name="android:importantForAutofill">noExcludeDescendants</item>
-        <item name="boxBackgroundColor">?attr/colorSurface</item>
+        <item name="boxBackgroundColor">@color/white</item>
+        <item name="boxCornerRadiusTopStart">8dp</item>
+        <item name="boxCornerRadiusTopEnd">8dp</item>
+        <item name="boxCornerRadiusBottomStart">8dp</item>
+        <item name="boxCornerRadiusBottomEnd">8dp</item>
         <item name="endIconMode">custom</item>
-        <item name="endIconDrawable">@drawable/ic_check</item>
-        <item name="endIconTint">?attr/colorPrimary</item>
+        <item name="errorIconDrawable">@null</item>
+        <item name="endIconDrawable">@drawable/ic_paste</item>
+        <item name="endIconContentDescription">@android:string/paste</item>
+        <item name="endIconTint">@color/blue_700</item>
     </style>
     <style name="KeyField" parent="Widget.Material3.TextInputEditText.OutlinedBox">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:importantForAutofill">no</item>
         <item name="android:saveEnabled">false</item>
-        <item name="android:imeOptions">flagNoPersonalizedLearning</item>
+        <item name="android:imeOptions">actionDone|flagNoPersonalizedLearning</item>
         <item name="android:inputType">textPassword</item>
         <item name="android:maxLines">1</item>
         <item name="android:minHeight">56dp</item>
         <item name="android:textDirection">ltr</item>
-    </style>
-    <style name="KeyHelp" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
-        <item name="materialSizeOverlay">@style/SizeOverlay.Material3Expressive.Button.IconButton.Medium</item>
-        <item name="android:layout_width">56dp</item>
-        <item name="android:layout_height">56dp</item>
-        <item name="icon">@drawable/ic_info</item>
-        <item name="iconSize">32dp</item>
-        <item name="iconTint">?attr/colorPrimary</item>
     </style>
 </resources>

@@ -1,4 +1,4 @@
 <resources>
-    <dimen name="column">600dp</dimen>
-    <integer name="tiles">3</integer>
+    <dimen name="welcome_column">440dp</dimen>
+    <dimen name="welcome_page">488dp</dimen>
 </resources>

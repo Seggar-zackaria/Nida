@@ -3,12 +3,10 @@ package app.zaki
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.SharedPreferences
-import android.content.res.Configuration
 import android.content.res.Resources
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -16,41 +14,34 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
-import android.media.audiofx.AcousticEchoCanceler
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.PowerManager
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import android.util.Log
-import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.util.Locale
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Semaphore
-import java.util.concurrent.TimeUnit
+import android.widget.RemoteViews
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import kotlin.concurrent.thread
 
-/** Waits for the wake name, talks with the listener, opens the video. Everything happens on one worker thread. */
 class WakeService : Service() {
     @Volatile private var running = true
     @Volatile private var manual = false
-    @Volatile private var renaming = false
+    @Volatile private var turnedOffBy = 0
     private var worker: Thread? = null
-    private var language = if (Locale.getDefault().language == "fr") "fr" else "ar" // then follows the listener
-    private val room = Room()
+    private val speech by lazy { SpeechOutput(this, requests) { key(GEMINI) } }
+    private val room = Room { loudness = it }
+    private val requests = Executors.newCachedThreadPool()
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val network by lazy { getSystemService(ConnectivityManager::class.java) }
-    private val spoken = Semaphore(0)
-    @Volatile private var utteranceFailed = false
     private val youtube by lazy { YouTube(this) }
     private val video = Following()
-    private var looks = 0
-    private var checks = 0
+    private var pendingVideoId: String? = null
+    private var remainingPlaybackChecks = 0
+    private var batteryPolls = 0
+    private var networkPolls = 0
     private var warnedAt = 100
-    private lateinit var tts: TextToSpeech
     private lateinit var wakeLock: PowerManager.WakeLock
 
     override fun onBind(intent: Intent?) = null
@@ -60,117 +51,162 @@ class WakeService : Service() {
         wakeLock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "zaki:listen").apply {
             setReferenceCounted(false)
         }
-        tts = voice {}
-    }
-
-    private fun voice(ready: () -> Unit) = TextToSpeech(this) { ready() }.apply {
-        setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String?) {}
-            override fun onDone(id: String?) = spoken.release()
-            @Suppress("OVERRIDE_DEPRECATION")
-            override fun onError(id: String?) { utteranceFailed = true; spoken.release() }
-        })
+        speech.preparePrompts()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent == null) { // Restarted by the system: only a visible activity may start the microphone.
+        if (intent == null) {
             startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             stopSelf()
             return START_NOT_STICKY
         }
+        if (intent.action == OFF) {
+            turnOff(startId)
+            return START_NOT_STICKY
+        }
+        showNotification()
+        if (intent.action == TALK) manual = true
+        if (worker == null || !running) startWorker()
+        return START_STICKY
+    }
+
+    private fun showNotification() {
         getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel(TAG, getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
-        startForeground(1, Notification.Builder(this, TAG)
-            .setSmallIcon(R.drawable.nida).setContentTitle(getString(R.string.app_name)).build())
-        if (intent.action == TALK) manual = true
-        if (intent.action == RENAME) renaming = true
-        if (worker == null) {
-            wakeLock.acquire(60 * 60_000L)
-            scheduleUpdates(this)
-            worker = thread(name = TAG) {
-                val wake = WakeWord(assets, room, settings.getString(NAME, "")!!)
-                while (running) try {
-                    listen(wake)
-                } catch (e: Exception) { // Nobody can see a crash dialog: log, wait, listen again.
-                    status = R.string.mic_failed
-                    Log.w(TAG, "Listening failed (${e.javaClass.simpleName})")
-                    if (running) Thread.sleep(2000)
-                }
-                wake.release()
-            }
+        val off = PendingIntent.getService(this, 0, Intent(this, WakeService::class.java).setAction(OFF),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT)
+        val call = getString(R.string.waiting, wakeName)
+        val card = RemoteViews(packageName, R.layout.notification).apply {
+            setTextViewText(R.id.call, call)
+            setTextViewText(R.id.turn_off_label, getString(R.string.turn_off))
+            setOnClickPendingIntent(R.id.turn_off, off)
         }
-        return START_STICKY
+        startForeground(1, Notification.Builder(this, TAG)
+            .setSmallIcon(R.drawable.nida).setColor(getColor(R.color.blue_900)).setColorized(true)
+            .setContentTitle(call).setStyle(Notification.DecoratedCustomViewStyle()).setCustomBigContentView(card).build())
+    }
+
+    private fun startWorker() {
+        running = true
+        turnedOffBy = 0
+        wakeLock.acquire(60 * 60_000L)
+        scheduleUpdates(this)
+        val previous = worker
+        previous?.interrupt()
+        worker = thread(name = TAG) {
+            previous?.join()
+            runListener()
+        }
+    }
+
+    private fun turnOff(startId: Int) {
+        listeningDisabled = true
+        turnedOffBy = startId
+        running = false
+        worker?.interrupt()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+    }
+
+    private fun sayFarewell() {
+        Thread.interrupted()
+        status = R.string.inactive
+        try {
+            speech.say(message(R.string.turned_off))
+        } catch (failure: Exception) {
+            Log.w(TAG, "Farewell failed (${failure.javaClass.simpleName})")
+        } finally {
+            stopSelfResult(turnedOffBy)
+        }
+    }
+
+    private fun runListener() {
+        val wake = WakeWord(assets, room, wakePhones)
+        try {
+            while (running) {
+                try {
+                    listen(wake)
+                } catch (failure: Exception) {
+                    if (!running) break
+                    status = R.string.mic_failed
+                    Log.w(TAG, "Listening failed (${failure.javaClass.simpleName})")
+                    Thread.sleep(2000)
+                }
+            }
+        } catch (_: InterruptedException) {
+        } finally {
+            wake.release()
+        }
+        if (turnedOffBy != 0) sayFarewell()
     }
 
     override fun onDestroy() {
         running = false
         status = R.string.inactive
-        spoken.release()
-        tts.shutdown()
+        speech.close()
+        requests.shutdownNow()
         if (wakeLock.isHeld) wakeLock.release()
         super.onDestroy()
     }
 
-    @Suppress("MissingPermission") // MainActivity starts this service only once the microphone is granted.
+    @Suppress("MissingPermission")
+    private fun openMicrophone() = AudioRecord.Builder()
+        .setAudioSource(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+        .setPrivacySensitive(false)
+        .setAudioFormat(AudioFormat.Builder().setSampleRate(RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+            .setChannelMask(AudioFormat.CHANNEL_IN_MONO).build())
+        .setBufferSizeInBytes(RATE * 2)
+        .build()
+
     private fun listen(wake: WakeWord) {
-        val rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE,
-            AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, RATE * 2)
-        val echo = runCatching {
-            if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(rec.audioSessionId) else null
-        }.getOrNull()
+        val recorder = openMicrophone()
         try {
-            runCatching { echo?.enabled = true } // Helps hear the name over the video's own sound.
-            rec.startRecording()
-            val buf = ShortArray(CHUNK)
+            recorder.startRecording()
+            val buffer = ShortArray(CHUNK)
             var chunks = 0
             val history = Overlap()
             while (running) {
                 status = R.string.waiting
-                val current = settings.getString(NAME, "").orEmpty()
+                val current = wakePhones
                 if (current != wake.learned) {
                     wake.learned = current
-                    history.take()
+                    history.clear()
                 }
-                val n = rec.fill(buf)
-                history.keep(buf, n)
-                if (manual || renaming || wake.heard(buf, n) != null) {
-                    if (renaming) {
-                        rec.stop()
-                        status = R.string.learn
-                        rename(rec, buf, wake)
-                    } else {
-                        val prefix = if (manual) emptyList() else history.take()
-                        manual = false
-                        answer(rec, buf, prefix)
-                    }
-                    history.take()
-                    if (running) rec.startRecording()
+                val n = recorder.fill(buffer)
+                history.keep(buffer, n)
+                if (manual || wake.heard(buffer, n) != null) {
+                    val touched = manual
+                    manual = false
+                    answer(recorder, buffer, if (touched) emptyList() else history.take(), if (touched) 2 else wake.quietChunks)
+                    history.clear()
+                    if (running) recorder.startRecording()
                 } else if (++chunks % 20 == 0) news()?.let {
-                    rec.stop()
-                    history.take()
+                    recorder.stop()
+                    history.clear()
                     tell(it)
-                    if (running) rec.startRecording()
+                    if (running) recorder.startRecording()
                 }
             }
         } finally {
-            echo?.release()
-            rec.release()
+            recorder.release()
         }
     }
 
-    /** Every two seconds between conversations: something he cannot see, if there is any. */
     private fun news(): String? {
+        if (remainingPlaybackChecks > 0) {
+            if (youtube.started(pendingVideoId)) remainingPlaybackChecks = 0
+            else if (--remainingPlaybackChecks == 0) return message(R.string.unverified)
+        }
         when (video.look(youtube.observe(), ::online)) {
-            Following.News.CUT -> return text { getString(R.string.cut) }
-            Following.News.BACK -> return text { getString(R.string.back) }
+            Following.News.CUT -> return message(R.string.cut)
+            Following.News.BACK -> return message(R.string.back)
             null -> {}
         }
-        if (++looks % 30 != 0) return null
+        if (++batteryPolls % 30 != 0) return null
         if (running) wakeLock.acquire(60 * 60_000L)
         val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
         val level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / battery.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
         if (battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0) warnedAt = 100
-        else if (level <= minOf(20, warnedAt - 5)) { // at 20, 15, 10 and 5
+        else if (level <= minOf(20, warnedAt - 5)) {
             warnedAt = level
             return text { getString(R.string.battery, level) }
         }
@@ -180,256 +216,264 @@ class WakeService : Service() {
     private fun online(): Boolean {
         val active = network.activeNetwork ?: return false
         val works = network.getNetworkCapabilities(active)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-        // Wi-Fi often stays up when the internet behind it is gone: have Android check now, not minutes later.
-        if (++checks % 8 == 0) network.reportNetworkConnectivity(active, !works)
+        if (++networkPolls % 8 == 0) network.reportNetworkConnectivity(active, !works)
         return works
     }
 
     private fun tell(news: String) {
-        val pause = focus(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-        audio.requestAudioFocus(pause)
-        say(news)
-        audio.abandonAudioFocusRequest(pause)
-    }
-
-    /** Learns a new wake name from his own voice. The old one stays unless the new one works when he tries it. */
-    private fun rename(rec: AudioRecord, buf: ShortArray, wake: WakeWord) {
-        val old = wake.learned
-        var works = false
+        val lease = TransientFocus()
         try {
-            val takes = ArrayList<ShortArray>()
-            for (question in intArrayOf(R.string.name_new, R.string.name_again, R.string.name_again))
-                takes += ask(question, rec, buf) ?: break
-            if (takes.size == 3) {
-                say(text { getString(R.string.name_wait) })
-                val ordinary = ordinarySpeech()
-                works = ordinary.isNotEmpty() && wake.learn(takes, ordinary) &&
-                    (1..2).any { ask(R.string.name_check, rec, buf)?.let(wake::names).orEmpty().isNotEmpty() }
-            }
+            say(news)
         } finally {
-            renaming = false
-            if (works) settings.edit().putString(NAME, wake.learned)
-                .putString(WakeNames.LABEL, if (wake.learned.isEmpty()) WakeNames.DEFAULT else WakeNames.CUSTOM).apply()
-            else wake.learned = old
-        }
-        say(text { getString(if (works) R.string.name_done else R.string.name_failed) })
-    }
-
-    private fun ask(question: Int, rec: AudioRecord, buf: ShortArray): ShortArray? {
-        say(text { getString(question) })
-        val pcm = record(rec, buf) ?: return null
-        chime(783.99)
-        return ShortArray(pcm.size / 2).also { ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(it) }
-    }
-
-    /** The tablet's own voices reading ordinary sentences, unheard: a good name must not wake up on them. */
-    private fun ordinarySpeech(): List<ShortArray> {
-        return tts.voices.orEmpty().filter {
-            it.locale.language in setOf("ar", "fr") && !it.isNetworkConnectionRequired && !it.name.endsWith("-language") &&
-                TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features
-        }.sortedByDescending { it.name }.groupBy { it.locale.language }.flatMap { it.value.take(2) }.mapNotNull { // more is slow
-            val file = File(cacheDir, "${it.name}.wav")
-            spoken.drainPermits()
-            tts.voice = it
-            tts.synthesizeToFile(text(it.locale.language) { getString(R.string.ordinary) }, null, file, TAG)
-            val done = spoken.tryAcquire(3, TimeUnit.MINUTES) && file.length() > 1000
-            (if (done) readWav(file.readBytes()) else null).also { file.delete() }
+            lease.release()
         }
     }
 
-    private fun answer(rec: AudioRecord, buf: ShortArray, overlap: List<ShortArray>) {
-        val pause = focus(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-        var held = audio.requestAudioFocus(pause) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    private fun answer(recorder: AudioRecord, buffer: ShortArray, overlap: List<ShortArray>, quietChunks: Int) {
+        requests.execute(::warmUp)
+        remainingPlaybackChecks = 0
+        val focus = TransientFocus()
+        try {
+            val end = Endpointer(room, initialQuiet = 10, ignore = 3, hush = quietChunks) {
+                thread { chime(523.25, 659.25, 783.99) }
+            }
+            val first = hear(recorder, buffer, emptyList(), Capture(end, overlap))
+                ?: prompt(message(R.string.ask), recorder, buffer, emptyList())
+            VoiceSession(focus).run(first) { question, choices ->
+                prompt(question, recorder, buffer, choices)
+            }
+        } catch (failure: Exception) {
+            if (running) reportFailure(failure)
+        } finally {
+            focus.release()
+            if (running) speech.preparePrompts()
+        }
+    }
+
+    private inner class TransientFocus {
+        private val request = focus(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+        private var held = audio.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+
         fun release() {
-            if (held) audio.abandonAudioFocusRequest(pause)
+            if (held) audio.abandonAudioFocusRequest(request)
             held = false
         }
-        try {
-            // Capture through the wake event. No synthesized speech or tones while the mic is open.
-            status = R.string.listening
-            var speech = if (overlap.isEmpty()) null else record(rec, buf, overlap)
-            if (speech == null) {
-                chime(523.25, 659.25, 783.99)
-                speech = prompt(text { getString(R.string.ask) }, rec, buf)
-            }
-            val turns = Conversation()
-            var offered = emptyList<Video>()
-            var confirm: String? = null
-            while (running && speech != null && turns.nextTurn()) {
+    }
+
+    private inner class VoiceSession(private val focusLease: TransientFocus) {
+        private val turns = Conversation()
+        private var offered = emptyList<Video>()
+        private var pendingConfirmation: String? = null
+
+        fun run(first: Future<Answer>?, followUp: (String, List<Video>) -> Future<Answer>?) {
+            var reply = first
+            while (running && reply != null && turns.nextTurn()) {
                 status = R.string.thinking
-                chime(783.99)
-                val answer = understand(speech, offered, key(GEMINI))
+                val answer = reply.get()
                 if (!running) return
-                if (answer.action != "none") language = answer.language
-                val candidate = confirm
-                confirm = null
-                var question: String? = null
-                when (answer.action) {
-                    "stop" -> {
-                        // A permanent focus change prevents the transient pause from auto-resuming.
-                        val stop = focus(AudioManager.AUDIOFOCUS_GAIN)
-                        audio.requestAudioFocus(stop)
-                        release()
-                        val sent = youtube.pause()
-                        audio.abandonAudioFocusRequest(stop)
-                        if (!sent) say(text { getString(R.string.stop_unknown) })
-                        return
-                    }
-                    "open" -> {
-                        status = R.string.opening
-                        if (!youtube.launch()) return say(text { getString(R.string.launch_failed) })
-                        offered = emptyList()
-                        question = text { getString(R.string.ask) }
-                    }
-                    "continue", "restart" -> {
-                        val restart = answer.action == "restart"
-                        if (answer.openFirst && !youtube.launch())
-                            return say(text { getString(R.string.launch_failed) })
-                        release()
-                        if (youtube.resumeSession(restart)) {
-                            checkPlayback(null)
-                            return
-                        }
-                        val fallback = youtube.fallback(restart)
-                        if (fallback is ResumePlan.Bookmark) return play(fallback.id, fallback.seconds)
-                        if (!turns.allowRepair()) return say(text { getString(R.string.no_history_end) })
-                        confirm = (fallback as? ResumePlan.Confirm)?.id
-                        question = text { getString(if (confirm == null) R.string.no_history else R.string.confirm_last) }
-                    }
-                    "yes" -> if (candidate != null) {
-                        release()
-                        play(candidate, 0)
-                        return
-                    }
-                    "play", "suggest", "choose" -> {
-                        val choice = offered.getOrNull(answer.choice - 1)
-                        if (answer.action != "choose" && key(YOUTUBE).isEmpty())
-                            return say(text { getString(R.string.search_key) })
-                        val results = when (answer.action) {
-                            "choose" -> listOfNotNull(choice)
-                            "suggest" -> search(answer.query, 3, key(YOUTUBE))
-                            else -> search(answer.query, 1, key(YOUTUBE))
-                        }
-                        if (!running) return
-                        if (results.isEmpty()) {
-                            offered = emptyList()
-                            if (turns.allowRepair()) question = text { getString(R.string.not_found) }
-                        } else if (answer.action == "suggest") {
-                            offered = results
-                            question = text { getString(R.string.suggest, getStringArray(R.array.ordinals).zip(results)
-                                .joinToString(". ") { (nth, video) -> "$nth: ${video.title}" }) }
-                        } else {
-                            val selected = results.first()
-                            say(text { getString(R.string.request_video, selected.title) })
-                            release()
-                            play(selected.id, 0)
-                            return
-                        }
-                    }
-                    "louder", "quieter" -> {
-                        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-                        val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-                        val up = answer.action == "louder"
-                        audio.setStreamVolume(AudioManager.STREAM_MUSIC, if (up) minOf(now + max / 5, max)
-                            else maxOf(now - max / 5, minOf(now, max / 5)), 0)
-                        if (up) chime(659.25, 783.99) else chime(783.99, 659.25)
-                        return
-                    }
-                    else -> if (turns.allowRepair()) question = text { getString(R.string.unclear) }
+                if (answer.action != "none") speech.language = answer.language
+                val question = handle(answer) ?: return
+                if (!turns.canAsk) return say(message(R.string.done))
+                reply = followUp(question, offered)
+            }
+        }
+
+        private fun handle(answer: Answer): String? {
+            val candidate = pendingConfirmation
+            pendingConfirmation = null
+            when (answer.action) {
+                "stop" -> pauseVideo()
+                "open" -> {
+                    offered = emptyList()
+                    return if (openYouTube()) message(R.string.ask) else null
                 }
-                if (question == null || !turns.canAsk) return say(text { getString(R.string.done) })
-                speech = prompt(question, rec, buf)
+                "continue", "restart" -> return resumeVideo(answer)
+                "yes" -> {
+                    if (candidate == null) return sayGoodbye()
+                    focusLease.release()
+                    playVideo(candidate, 0)
+                }
+                "play", "suggest", "choose" -> return selectVideo(answer)
+                "louder", "quieter" -> adjustVolume(answer.action == "louder")
+                else -> return repair(R.string.unclear)
             }
-        } catch (e: Exception) {
-            if (!running) return
-            Log.w(TAG, "Voice request failed (${e.javaClass.simpleName})")
-            val message = when ((e as? ApiFailure)?.status) {
-                400, 401, 403, 404 -> R.string.api_rejected
-                429 -> R.string.quota
-                else -> R.string.failed
+            return null
+        }
+
+        private fun repair(question: Int): String? =
+            if (turns.allowRepair()) message(question) else sayGoodbye()
+
+        private fun sayGoodbye(): String? {
+            say(message(R.string.done))
+            return null
+        }
+
+        private fun pauseVideo() {
+            val permanent = focus(AudioManager.AUDIOFOCUS_GAIN)
+            audio.requestAudioFocus(permanent)
+            val sent = try {
+                focusLease.release()
+                youtube.pause()
+            } finally {
+                audio.abandonAudioFocusRequest(permanent)
             }
-            say(text { getString(message) })
-        } finally {
-            release()
+            if (!sent) say(message(R.string.stop_unknown))
+        }
+
+        private fun resumeVideo(answer: Answer): String? {
+            val restart = answer.action == "restart"
+            if (answer.openFirst && !openYouTube()) return null
+            focusLease.release()
+            if (youtube.resumeSession(restart)) {
+                schedulePlaybackCheck(null)
+                return null
+            }
+            val plan = youtube.fallback(restart)
+            if (plan is ResumePlan.Bookmark) {
+                playVideo(plan.id, plan.seconds)
+                return null
+            }
+            if (!turns.allowRepair()) {
+                say(message(R.string.no_history_end))
+                return null
+            }
+            pendingConfirmation = (plan as? ResumePlan.Confirm)?.id
+            return message(if (pendingConfirmation == null) R.string.no_history else R.string.confirm_last)
+        }
+
+        private fun selectVideo(answer: Answer): String? {
+            val searchKey = key(YOUTUBE)
+            if (answer.action != "choose" && searchKey.isEmpty()) {
+                say(message(R.string.search_key))
+                return null
+            }
+            val results = when (answer.action) {
+                "choose" -> listOfNotNull(offered.getOrNull(answer.choice - 1))
+                "suggest" -> suggestions(answer.query, searchKey)
+                else -> search(answer.query, 1, searchKey)
+            }
+            if (!running) return null
+            if (results.isEmpty()) {
+                offered = emptyList()
+                return repair(R.string.not_found)
+            }
+            if (answer.action == "suggest") {
+                offered = results
+                return text {
+                    val choices = getStringArray(R.array.ordinals).zip(results)
+                        .joinToString("\n") { (ordinal, video) -> "$ordinal: ${video.title}" }
+                    getString(R.string.suggest, choices)
+                }
+            }
+            val selected = results.first()
+            val introduction = text { getStringArray(R.array.playing).random() }
+            say("$introduction\n${selected.title}")
+            focusLease.release()
+            playVideo(selected.id, 0)
+            return null
         }
     }
 
-    private fun play(id: String, at: Int) {
-        if (!running) return
-        status = R.string.opening
-        if (!youtube.launch(id, at)) return say(text { getString(R.string.launch_failed) })
-        checkPlayback(id)
+    private fun suggestions(subject: String, searchKey: String): List<Video> {
+        val topic = subject.ifEmpty { text { getStringArray(R.array.topics).random() } }
+        val found = search(topic, 15, searchKey)
+        val offer = if (subject.isEmpty()) found.sortedBy { it.id in suggestedVideos } else found
+        return offer.take(3).also { chosen -> suggestedVideos += chosen.map { it.id } }
     }
 
-    private fun checkPlayback(id: String?) {
-        if (!youtube.verify(id) && running) say(text { getString(R.string.unverified) })
+    private fun reportFailure(failure: Exception) {
+        Log.w(TAG, "Voice request failed (${failure.javaClass.simpleName})")
+        val apiError = generateSequence<Throwable>(failure) { it.cause }.filterIsInstance<ApiFailure>().firstOrNull()
+        val reason = when (apiError?.status) {
+            400, 401, 403, 404 -> R.string.api_rejected
+            429 -> R.string.quota
+            else -> R.string.failed
+        }
+        say(message(reason))
+    }
+
+    private fun adjustVolume(louder: Boolean) {
+        val stream = AudioManager.STREAM_MUSIC
+        val maximum = audio.getStreamMaxVolume(stream)
+        val current = audio.getStreamVolume(stream)
+        val step = maximum / 5
+        val next = if (louder) minOf(current + step, maximum) else maxOf(current - step, minOf(current, step))
+        audio.setStreamVolume(stream, next, 0)
+        if (louder) chime(659.25, 783.99) else chime(783.99, 659.25)
+    }
+
+    private fun openYouTube(id: String? = null, seconds: Int = 0): Boolean {
+        if (!running) return false
+        status = R.string.opening
+        val sent = youtube.launch(id, seconds)
+        if (!sent) say(message(R.string.launch_failed))
+        return sent
+    }
+
+    private fun playVideo(id: String, seconds: Int) {
+        if (openYouTube(id, seconds)) schedulePlaybackCheck(id)
+    }
+
+    private fun schedulePlaybackCheck(id: String?) {
+        pendingVideoId = id
+        remainingPlaybackChecks = if (youtube.hasAccess) 8 else 0
     }
 
     private fun focus(gain: Int) = AudioFocusRequest.Builder(gain)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()).build()
 
-    private fun prompt(message: String, rec: AudioRecord, buf: ShortArray): ByteArray? {
+    private fun prompt(message: String, recorder: AudioRecord, buffer: ShortArray, offered: List<Video>): Future<Answer>? {
         say(message)
-        return record(rec, buf)
+        return hear(recorder, buffer, offered, Capture(Endpointer(room, ignore = 3)))
     }
 
-    private fun record(rec: AudioRecord, buf: ShortArray, overlap: List<ShortArray> = emptyList()): ByteArray? {
+    private fun hear(recorder: AudioRecord, buffer: ShortArray, offered: List<Video>, capture: Capture): Future<Answer>? {
+        var early: Pair<Int, Future<Answer>>? = null
+        val speech = record(recorder, buffer, capture) { early = capture.voiced to request(it, offered) } ?: return null
+        thread { chime(783.99) }
+        return early?.takeIf { (voiced, _) -> voiced == capture.voiced }?.second ?: request(speech, offered)
+    }
+
+    private fun request(speech: ByteArray, offered: List<Video>): Future<Answer> = requests.submit(Callable {
+        requests.invokeAny(MODELS.map { Callable { understand(speech, offered, key(GEMINI), it, wakeName) } })
+    })
+
+    private fun record(recorder: AudioRecord, buffer: ShortArray, capture: Capture, pause: (ByteArray) -> Unit = {}): ByteArray? {
         if (!running) return null
         status = R.string.listening
-        val capture = Capture(room, overlap)
-        if (rec.recordingState != AudioRecord.RECORDSTATE_RECORDING) rec.startRecording()
+        if (recorder.recordingState != AudioRecord.RECORDSTATE_RECORDING) recorder.startRecording()
         try {
-            while (running && !capture.add(buf, rec.fill(buf))) { /* read through the end of speech */ }
+            do {
+                val done = capture.add(buffer, recorder.fill(buffer))
+                if (capture.paused) capture.speech()?.let(pause)
+            } while (running && !done)
         } finally {
-            rec.stop()
+            recorder.stop()
         }
         return if (running) capture.speech() else null
     }
 
-    private fun AudioRecord.fill(buf: ShortArray): Int =
-        read(buf, 0, buf.size).also { check(it > 0) { "Microphone read returned $it" } }
+    private fun AudioRecord.fill(buffer: ShortArray): Int =
+        read(buffer, 0, buffer.size).also { check(it > 0) { "Microphone read returned $it" } }
 
-    /** Reads a string in the listener's language, whatever the tablet's own language is. */
-    private fun text(language: String = this.language, read: Resources.() -> String): String = createConfigurationContext(
-        Configuration(resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }).resources.read()
+    private fun <T> text(read: Resources.() -> T) = localizedResources(speech.language).read()
 
-    private fun say(text: String) {
+    private fun message(id: Int) = text { getString(id) }
+
+    private fun say(message: String) {
         if (!running) return
         status = R.string.speaking
-        if (speak(text) || !running) return
-        tts.shutdown() // the speech app was updated or died, and Android does not reconnect
-        val ready = CountDownLatch(1)
-        tts = voice(ready::countDown)
-        ready.await(10, TimeUnit.SECONDS)
-        if (speak(text) || !running) return
-        Log.w(TAG, "No $language voice is installed for text-to-speech")
-        chime(659.25, 659.25)
-    }
-
-    private fun speak(text: String): Boolean {
-        utteranceFailed = false
-        spoken.drainPermits()
-        if (tts.setLanguage(Locale.forLanguageTag(language)) < TextToSpeech.LANG_AVAILABLE ||
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, TAG) != TextToSpeech.SUCCESS) return false
-        if (!spoken.tryAcquire(45, TimeUnit.SECONDS)) {
-            tts.stop()
-            return false
-        }
-        Thread.sleep(300) // let the speaker and room settle before starting another recording
-        return running && !utteranceFailed
+        speech.say(message)
     }
 
     companion object {
         private const val TAG = "zaki"
         const val TALK = "talk"
-        const val RENAME = "rename"
-        const val NAME = "name"
-        const val GEMINI = "gemini"
-        const val YOUTUBE = "youtube"
-        val Context.settings: SharedPreferences get() = getSharedPreferences("zaki", MODE_PRIVATE)
+        private const val OFF = "off"
 
         @Volatile var status = R.string.inactive
             private set
-        fun Context.key(name: String) = settings.getString(name, "").orEmpty()
+        @Volatile var loudness = 1.0
+            private set
     }
 }

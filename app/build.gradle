@@ -30,19 +30,18 @@ android {
         applicationId "app.zaki"
         minSdk 31
         targetSdk 36
-        versionCode((System.currentTimeMillis() / 60000) as int) // the build time, so every build is newer than the last
-        versionName new Date().format("yyyy.MM.dd HH:mm")
+        versionCode((System.currentTimeMillis() / 60000) as int)
+        versionName "1.0"
         testInstrumentationRunner "app.zaki.WakeTest"
         buildConfigField "String", "UPDATE_URL", "\"${repo ? "https://raw.githubusercontent.com/$repo/updates" : ""}\""
     }
-    // Personal training recordings should not travel in the default test APK either.
     if (!providers.gradleProperty("includeLocalVoiceTests").isPresent()) sourceSets.androidTest.assets.setSrcDirs([])
     bundle { language { enableSplit = false } }
     buildFeatures {
         buildConfig true
         viewBinding true
     }
-    packaging { jniLibs { useLegacyPackaging true } } // compressed: updates are almost half the size
+    packaging { jniLibs { useLegacyPackaging true } }
     buildTypes {
         release {
             minifyEnabled true
@@ -55,7 +54,7 @@ android {
             enable true
             universalApk true
             reset()
-            include "arm64-v8a", "armeabi-v7a", "x86_64" // x86_64 is only for the emulator
+            include "arm64-v8a", "armeabi-v7a", "x86_64"
         }
     }
     compileOptions {
@@ -97,12 +96,11 @@ tasks.register("sendUpdate") {
         git "init", "-q", "-b", "updates"
         git "add", "."
         git "-c", "user.name=Nida", "-c", "user.email=zaki@localhost", "commit", "-q", "-m", "Update ${android.defaultConfig.versionName}"
-        git "push", "--force", "https://github.com/${repo}.git", "updates" // only ever holds the latest update
+        git "push", "--force", "https://github.com/${repo}.git", "updates"
     }
 }
 
 
-// Explicit local setup only. No credentials in command arguments, Gradle outputs or APKs.
 tasks.register("seedDebugKeys") {
     description = "Send missing local keys over USB to an already installed, trusted debug build."
     doLast {

@@ -10,19 +10,18 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
-import app.zaki.WakeService.Companion.settings
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 private const val PACKAGE = "com.google.android.youtube"
 
-// Android grants active-session access through a notification listener. No notification content is read.
 class MediaAccess : NotificationListenerService()
 
 class YouTube(private val context: Context) {
@@ -38,20 +37,28 @@ class YouTube(private val context: Context) {
         } catch (_: SecurityException) { null }
     }
 
+    private var launchedVideo: Video? = null
+    private var previousTitle: String? = null
+    private var previousPosition = 0L
+    private var playRequested = false
+
+    private val MediaController.title get() = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
     private val MediaController.videoId: String?
         get() = metadata?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)?.takeIf(VIDEO_ID::matches)
+            ?: launchedVideo?.takeIf { it.title == title }?.id
 
-    /** Only a playing YouTube session with a real media ID can replace the confirmed bookmark. */
     fun observe(): Boolean {
         val media = session() ?: return false
         val state = media.playbackState ?: return false
         val playing = state.state == PlaybackState.STATE_PLAYING
         val id = media.videoId
         if (id != null && (playing || state.state == PlaybackState.STATE_PAUSED && id == savedId())) {
-            val edit = context.settings.edit().putString(CONFIRMED, id)
-            if (state.position >= 0) edit.putInt(POSITION, (state.position / 1000).toInt())
-            else if (id != savedId()) edit.remove(POSITION)
-            edit.remove(REQUESTED).apply()
+            context.settings.edit {
+                putString(CONFIRMED, id)
+                if (state.position >= 0) putInt(POSITION, (state.position / 1000).toInt())
+                else if (id != savedId()) remove(POSITION)
+                remove(REQUESTED)
+            }
         }
         return playing
     }
@@ -68,7 +75,6 @@ class YouTube(private val context: Context) {
         return true
     }
 
-    // Called only for an explicit resume request, after releasing transient audio focus.
     fun resumeSession(restart: Boolean): Boolean {
         val media = session() ?: return false
         val state = media.playbackState ?: return false
@@ -82,43 +88,42 @@ class YouTube(private val context: Context) {
     }
 
     fun launch(id: String? = null, seconds: Int = 0): Boolean {
+        if (id != null) {
+            val previous = session()
+            previousTitle = previous?.title
+            previousPosition = previous?.playbackState?.position ?: 0
+            launchedVideo = launchedVideo?.takeIf { it.id == id }
+            playRequested = false
+        }
         val sent = Handoff.send(context, id, seconds)
-        if (sent && id != null) context.settings.edit().putString(REQUESTED, id).apply()
+        if (sent && id != null) context.settings.edit { putString(REQUESTED, id) }
         return sent
     }
 
-    /** Never press a global play key, or play a stale session while YouTube is changing videos. */
-    fun verify(id: String?): Boolean {
-        if (!hasAccess) return false
-        var retried = false
-        repeat(12) {
-            Thread.sleep(400)
-            val media = session() ?: return@repeat
-            if (id != null && media.videoId != id) return@repeat
-            when (media.playbackState?.state) {
-                PlaybackState.STATE_PLAYING -> {
-                    observe()
-                    return true
-                }
-                PlaybackState.STATE_PAUSED -> if (id != null && !retried && it >= 4) {
-                    media.transportControls.play()
-                    retried = true
-                }
-                else -> Unit
+    fun started(id: String?): Boolean {
+        val media = session() ?: return false
+        val state = media.playbackState ?: return false
+        if (id != null) {
+            val title = media.title
+            if (media.videoId == null && title != null && matchesNewPlayback(title, previousTitle, state.position, previousPosition)) {
+                launchedVideo = Video(id, title)
+            }
+            if (media.videoId != id) return false
+            if (state.state == PlaybackState.STATE_PAUSED && !playRequested) {
+                media.transportControls.play()
+                playRequested = true
             }
         }
-        return false
+        return state.state == PlaybackState.STATE_PLAYING
     }
 
     private companion object {
         const val CONFIRMED = "confirmed_video"
         const val POSITION = "confirmed_seconds"
-        const val REQUESTED = "video" // older builds wrote this before even attempting the launch
+        const val REQUESTED = "video"
     }
 }
 
-/** An accepted startActivity call is not proof that Android showed the activity. Wait for the
- * private foreground activity to actually dispatch to YouTube. Expired requests cannot play later. */
 private object Handoff {
     class Request(val id: String?, val seconds: Int) {
         val done = CompletableFuture<Boolean>()
@@ -147,7 +152,7 @@ class LaunchActivity : Activity() {
             if (Handoff.pending.compareAndSet(request, null)) {
                 val sent = launch && runCatching {
                     val target = if (request.id == null) packageManager.getLaunchIntentForPackage(PACKAGE)
-                        else Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=${request.id}&t=${maxOf(1, request.seconds)}s"))
+                        else Intent(Intent.ACTION_VIEW, "https://www.youtube.com/watch?v=${request.id}&t=${maxOf(1, request.seconds)}s".toUri())
                             .setPackage(PACKAGE)
                     startActivity(requireNotNull(target))
                 }.isSuccess

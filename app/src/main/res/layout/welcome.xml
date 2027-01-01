@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:fitsSystemWindows="true" android:clipChildren="false">
+    <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/progress" style="@style/WelcomeProgress" />
+    <LinearLayout android:id="@+id/panes" style="@style/WelcomePanes" android:clipChildren="false">
+        <app.zaki.VoiceView android:id="@+id/voice" style="@style/WelcomeShape" />
+        <LinearLayout style="@style/WelcomePane">
+            <androidx.viewpager2.widget.ViewPager2 android:id="@+id/pages" android:layout_width="match_parent"
+                android:layout_height="0dp" android:layout_weight="1" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/next" style="@style/WelcomeNext" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

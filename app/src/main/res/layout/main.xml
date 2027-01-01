@@ -1,63 +1,54 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fitsSystemWindows="true">
-    <LinearLayout style="@style/ScreenColumn">
-        <com.google.android.material.textview.MaterialTextView
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:accessibilityHeading="true" android:text="@string/title"
-            android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium.Emphasized"
-            android:drawableStart="@drawable/nida" android:drawablePadding="8dp"
-            android:gravity="center_vertical" />
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent">
+    <androidx.drawerlayout.widget.DrawerLayout android:id="@+id/drawer"
+        android:layout_width="match_parent" android:layout_height="match_parent">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                android:orientation="vertical" android:paddingTop="64dp" android:paddingBottom="40dp">
+                <app.zaki.VoiceView android:id="@+id/voice" android:layout_width="match_parent" android:layout_height="0dp"
+                    android:layout_weight="1" android:background="?attr/selectableItemBackgroundBorderless" />
+                <TextView android:id="@+id/status" style="@style/Status" />
+                <TextView android:id="@+id/example" style="@style/Example" />
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton android:id="@+id/menu" style="@style/MenuButton" />
+        </FrameLayout>
 
-        <LinearLayout style="@style/Panes">
-            <LinearLayout style="@style/Pane">
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Material3.CardView.Filled"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp" app:cardBackgroundColor="?attr/colorPrimaryContainer"
-                    app:shapeAppearance="@style/StatusShape" app:cardPreventCornerOverlap="false">
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp" android:clipToPadding="false">
-                        <ImageView android:id="@+id/emblem" android:layout_width="104dp" android:layout_height="104dp"
-                            android:padding="24dp" android:background="@drawable/emblem"
-                            app:tint="?attr/colorPrimaryContainer" android:importantForAccessibility="no" />
-                        <com.google.android.material.textview.MaterialTextView android:id="@+id/status"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginTop="16dp" android:gravity="center"
-                            android:accessibilityHeading="true" android:textColor="?attr/colorOnPrimaryContainer"
-                            android:textAppearance="@style/TextAppearance.Material3.HeadlineMedium.Emphasized" />
-                        <com.google.android.material.textview.MaterialTextView android:id="@+id/example"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp" android:background="@drawable/bubble"
-                            android:paddingHorizontal="20dp" android:paddingVertical="12dp"
-                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
-                            android:textColor="?attr/colorOnSurface" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.button.MaterialButton android:id="@+id/primary" style="@style/NidaPrimary" />
-                <LinearLayout android:id="@+id/controls" android:layout_width="match_parent" android:layout_height="wrap_content">
-                    <com.google.android.material.button.MaterialButton android:id="@+id/wake" style="@style/NidaSetting"
-                        android:layout_marginEnd="8dp" android:contentDescription="@string/name_title" app:icon="@drawable/ic_edit" />
-                    <com.google.android.material.button.MaterialButton android:id="@+id/toggle" style="@style/NidaSetting"
-                        android:text="@string/turn_off" app:icon="@drawable/ic_power" />
+        <ScrollView android:id="@+id/panel" style="@style/Panel">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingTop="32dp" android:paddingBottom="24dp">
+                <ImageView style="@style/PanelLogo" android:contentDescription="@string/title" android:src="@drawable/logo" />
+                <LinearLayout android:id="@+id/keys_line" style="@style/RowPair">
+                    <TextView style="@style/RowPairLabel" android:text="@string/keys" app:drawableStartCompat="@drawable/ic_key" />
+                    <TextView android:id="@+id/keys_left" style="@style/RowPairValue" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/permissions_line" style="@style/RowPair">
+                    <TextView style="@style/RowPairLabel" android:text="@string/step_access" app:drawableStartCompat="@drawable/ic_layers" />
+                    <TextView android:id="@+id/permissions_left" style="@style/RowPairValue" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/privacy_line" style="@style/RowPair">
+                    <TextView style="@style/RowPairLabel" android:text="@string/privacy_title"
+                        app:drawableStartCompat="@drawable/ic_shield" app:drawableEndCompat="@drawable/ic_next" />
                 </LinearLayout>
             </LinearLayout>
+        </ScrollView>
+    </androidx.drawerlayout.widget.DrawerLayout>
 
-            <LinearLayout style="@style/Pane">
-                <com.google.android.material.textview.MaterialTextView
-                    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp"
-                    android:textAppearance="@style/TextAppearance.Material3.TitleLarge.Emphasized"
-                    android:accessibilityHeading="true" android:text="@string/access" />
-                <GridLayout android:id="@+id/tiles" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginStart="-4dp" android:layout_marginEnd="-4dp" android:layout_marginTop="4dp" android:columnCount="@integer/tiles" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/privacy"
-                    style="@style/Widget.Material3Expressive.Button.TextButton"
-                    android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal" android:layout_marginTop="8dp" android:minHeight="48dp"
-                    android:text="@string/privacy_title" app:icon="@drawable/ic_shield" />
-            </LinearLayout>
-        </LinearLayout>
+    <LinearLayout android:id="@+id/page" style="@style/Page">
+        <com.google.android.material.appbar.MaterialToolbar android:id="@+id/bar" style="@style/PageBar" />
+        <ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent">
+            <FrameLayout android:layout_width="@dimen/welcome_page" android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal" android:paddingBottom="24dp">
+                <LinearLayout android:id="@+id/name_page" style="@style/PageContent" />
+                <LinearLayout android:id="@+id/keys_page" style="@style/PageContent" />
+                <LinearLayout android:id="@+id/permissions_page" style="@style/PageContent" />
+                <LinearLayout android:id="@+id/privacy_page" style="@style/PageContent">
+                    <TextView style="@style/PrivacyPoint" android:text="@string/privacy_name" app:drawableStartCompat="@drawable/ic_mic" />
+                    <TextView style="@style/PrivacyPoint" android:text="@string/privacy_voice" app:drawableStartCompat="@drawable/ic_key" />
+                    <TextView style="@style/PrivacyPoint" android:text="@string/privacy_speech" app:drawableStartCompat="@drawable/ic_resume" />
+                    <TextView style="@style/PrivacyPoint" android:text="@string/privacy_search" app:drawableStartCompat="@drawable/ic_search" />
+                    <TextView style="@style/PrivacyPoint" android:text="@string/privacy_messages" app:drawableStartCompat="@drawable/ic_bell" />
+                </LinearLayout>
+            </FrameLayout>
+        </ScrollView>
     </LinearLayout>
-</ScrollView>
+</FrameLayout>

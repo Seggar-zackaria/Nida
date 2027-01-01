@@ -1,0 +1,83 @@
+<resources>
+    <style name="WelcomePanes">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+    <style name="WelcomeShape">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+    <style name="WelcomePane">
+        <item name="android:orientation">vertical</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+    <style name="WelcomeProgress" parent="Widget.Material3.LinearProgressIndicator.Legacy">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginHorizontal">24dp</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="indicatorColor">@color/blue_700</item>
+        <item name="trackColor">@color/blue_100</item>
+        <item name="trackThickness">4dp</item>
+        <item name="trackCornerRadius">2dp</item>
+    </style>
+    <style name="WelcomeNext" parent="FilledAction">
+        <item name="android:layout_width">@dimen/welcome_column</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="android:layout_marginHorizontal">24dp</item>
+        <item name="android:layout_marginVertical">24dp</item>
+        <item name="android:text">@string/next</item>
+    </style>
+    <style name="WelcomeColumn">
+        <item name="android:layout_width">@dimen/welcome_page</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">@integer/welcome_gravity</item>
+        <item name="android:paddingVertical">16dp</item>
+    </style>
+    <style name="WelcomeTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">24dp</item>
+        <item name="android:accessibilityHeading">true</item>
+        <item name="android:textDirection">locale</item>
+        <item name="android:textColor">@color/blue_900</item>
+        <item name="android:textSize">34sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="Point">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingHorizontal">24dp</item>
+        <item name="android:paddingVertical">8dp</item>
+        <item name="android:drawablePadding">16dp</item>
+        <item name="android:textDirection">locale</item>
+        <item name="android:textColor">@color/blue_800</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+    <style name="NameBox" parent="KeyBox">
+        <item name="android:hint">@string/name_hint</item>
+        <item name="endIconMode">clear_text</item>
+        <item name="endIconDrawable">@null</item>
+        <item name="endIconContentDescription">@null</item>
+    </style>
+    <style name="NameField" parent="Widget.Material3.TextInputEditText.OutlinedBox">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:imeOptions">actionDone</item>
+        <item name="android:inputType">textCapWords|textNoSuggestions</item>
+        <item name="android:maxLength">24</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textSize">20sp</item>
+    </style>
+</resources>

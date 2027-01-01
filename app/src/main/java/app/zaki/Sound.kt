@@ -18,10 +18,9 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 const val RATE = 16000
-const val CHUNK = RATE / 10 // 100 ms
+const val CHUNK = RATE / 10
 
-/** Loudness relative to the room. The floor drops at once to any quieter moment and creeps up 2% per chunk. */
-class Room {
+class Room(private val onSound: (Double) -> Unit = {}) {
     private var floor = MIN_FLOOR
 
     fun ratio(pcm: ShortArray, n: Int): Double {
@@ -29,10 +28,9 @@ class Room {
         for (i in 0 until n) sum += pcm[i].toDouble() * pcm[i]
         val rms = sqrt(sum / n)
         floor = minOf(rms, floor * 1.02).coerceAtLeast(MIN_FLOOR)
-        return rms / floor
+        return (rms / floor).also(onSound)
     }
 
-    // Tuning knob for the tablet's microphone. Speech one metre away is roughly 80-150 on a compliant device.
     private companion object { const val MIN_FLOOR = 15.0 }
 }
 
@@ -42,51 +40,62 @@ private val MODEL = OnlineModelConfig(
     numThreads = 1,
 )
 
-/** Offline detector for the wake name. The neural network sleeps while the room is quiet. */
 class WakeWord(private val assets: AssetManager, private val room: Room, learned: String = "") {
-    /** The sounds of a name from [learn], or empty for the "Zaki" of keywords.txt. */
     var learned = learned
         set(value) {
             val replacement = spotter.createStream(value)
             field = value
             stream.release()
             stream = replacement
-            before.clear()
-            active = 0
+            quietHistory.clear()
+            remainingActiveChunks = 0
         }
     private val spotter = KeywordSpotter(assets, KeywordSpotterConfig(
         modelConfig = MODEL,
-        keywordsFile = "keywords.txt", // see "Tuning the wake name" in the README before changing it
-        maxActivePaths = 8, // the default of 4 often loses the French and Arabic pronunciations
+        keywordsFile = "keywords.txt",
+        maxActivePaths = 16,
     ))
     private var stream = newStream()
-    private val before = ArrayDeque<FloatArray>() // The quiet 800 ms before a sound: the model needs a run-up.
-    private var active = 0
+    private val quietHistory = ArrayDeque<FloatArray>()
+    private var remainingActiveChunks = 0
 
-    /** Returns the name if it was just said: "zaki", or the number of a learned spelling. */
+    private companion object {
+        const val ACTIVE_CHUNKS = 15
+        const val UNUSED = "none"
+        const val GROUP = 8
+        const val FEW = 5
+        const val ENOUGH = 5
+        const val GOOD_RECALL = 0.85
+        const val FAIR_RECALL = 0.5
+        const val STRICT = ":1.2 #0.10"
+        const val GUARDED = ":1.5 #0.10"
+        const val CURIOUS = ":1.5 #0.05"
+        const val PAUSE = RATE * 16 / 10
+    }
+
     fun heard(pcm: ShortArray, n: Int = pcm.size): String? {
         val samples = FloatArray(n) { pcm[it] / 32768f }
         if (room.ratio(pcm, n) > 2) {
-            if (active == 0) { // A fresh start after quiet: leftovers from earlier sounds make it miss the name.
+            if (remainingActiveChunks == 0) {
                 stream.release()
                 stream = newStream()
             }
-            active = 15
+            remainingActiveChunks = ACTIVE_CHUNKS
         }
-        if (active == 0) {
-            if (before.size == 8) before.removeFirst()
-            before.addLast(samples)
+        if (remainingActiveChunks == 0) {
+            if (quietHistory.size == 8) quietHistory.removeFirst()
+            quietHistory.addLast(samples)
             return null
         }
-        active--
-        while (before.isNotEmpty()) stream.acceptWaveform(before.removeFirst(), RATE)
+        remainingActiveChunks--
+        while (quietHistory.isNotEmpty()) stream.acceptWaveform(quietHistory.removeFirst(), RATE)
         stream.acceptWaveform(samples, RATE)
         while (spotter.isReady(stream)) {
             spotter.decode(stream)
             val name = spotter.getResult(stream).keyword
             if (name.isNotEmpty()) {
                 spotter.reset(stream)
-                if (learned.isEmpty() || name != "zaki") return name // a learned name replaces "Zaki"
+                if (name != UNUSED) return name
             }
         }
         return null
@@ -94,41 +103,76 @@ class WakeWord(private val assets: AssetManager, private val room: Room, learned
 
     private fun newStream() = spotter.createStream(learned)
 
+    val quietChunks get() = ACTIVE_CHUNKS - 1 - remainingActiveChunks
+
     fun names(pcm: ShortArray) = (pcm.indices step CHUNK).mapNotNull { heard(pcm.copyOfRange(it, minOf(it + CHUNK, pcm.size))) }
 
-    /**
-     * Learns a new name from recordings of it, in any language, by writing down the sounds the model hears.
-     * Returns false if it is too short, or cannot be told apart from [ordinary] speech.
-     */
-    fun learn(takes: List<ShortArray>, ordinary: List<ShortArray>): Boolean {
-        val pause = ShortArray(RATE * 2) // long enough for [heard] to start afresh, as it does in a real room
-        fun works() = takes.count { names(it + pause).isNotEmpty() } >= 2
-        learned = ""
-        if (works()) return true // it is "Zaki", which keywords.txt knows better
-        val ears = OnlineRecognizer(assets, OnlineRecognizerConfig(modelConfig = MODEL, enableEndpoint = false,
-            decodingMethod = "modified_beam_search", maxActivePaths = 8))
-        val spellings = takes.map { take ->
-            val s = ears.createStream("")
-            s.acceptWaveform(FloatArray(take.size) { take[it] / 32768f }, RATE)
-            while (ears.isReady(s)) ears.decode(s)
-            ears.getResult(s).tokens.asList().also { s.release() }
-        }.distinct().filter { it.size in 4..12 }.map { it.joinToString(" ") } // under four sounds would match everything
-        ears.release()
-        if (spellings.isEmpty()) return false
-        // How sure to be of each spelling, in percent. The ones that wake up on ordinary speech become stricter, or go.
-        val limits = spellings.associateWithTo(LinkedHashMap()) { 15 }
-        for (limit in intArrayOf(30, 45, 0)) {
-            learned = keywords(limits)
-            val common = ordinary.flatMap { names(it + pause) }.distinct().map { limits.keys.elementAt(it.toInt()) }
-            if (common.isEmpty()) break
-            for (it in common) if (limit > 0) limits[it] = limit else limits -= it
+    fun learn(candidates: List<String>, takes: List<ShortArray>, ordinary: List<ShortArray>): Boolean {
+        val fewest = maxOf(Pronunciation.FEWEST_SOUNDS, (candidates.minOfOrNull(::soundCount) ?: return false) - 1)
+        val spellings = (candidates + recognizePronunciations(takes).filter { soundCount(it) >= fewest }).distinct()
+        val useful = wakeUps(spellings, takes, CURIOUS).entries.sortedByDescending { it.value }.map { it.key }.take(GROUP * 2)
+        if (takes.isEmpty()) {
+            val untested = quietOnes(candidates, ordinary, STRICT).take(GROUP)
+            learned = keywords(untested, STRICT)
+            return untested.isNotEmpty()
         }
-        learned = keywords(limits)
-        return limits.isNotEmpty() && works()
+        val attempts = ArrayList<Pair<String, Double>>()
+        for (strictness in listOf(STRICT, GUARDED)) {
+            val quiet = quietOnes(useful, ordinary, strictness)
+            for (chosen in listOf(quiet.take(FEW), quiet.take(GROUP)).filter { it.isNotEmpty() }.distinct()) {
+                learned = keywords(chosen, strictness)
+                attempts += learned to takes.count { names(it + ShortArray(PAUSE)).isNotEmpty() } / takes.size.toDouble()
+                if (attempts.last().second >= GOOD_RECALL) break
+            }
+            if (attempts.any { it.second >= GOOD_RECALL }) break
+        }
+        val (best, recall) = attempts.maxByOrNull { it.second } ?: return false
+        learned = best
+        return recall >= FAIR_RECALL
     }
 
-    private fun keywords(limits: Map<String, Int>) =
-        limits.entries.withIndex().joinToString("/") { (i, it) -> "${it.key} :1.5 #0.${it.value} @$i" }
+    private fun quietOnes(spellings: List<String>, ordinary: List<ShortArray>, strictness: String) =
+        spellings.chunked(GROUP).fold(emptyList<String>()) { found, group ->
+            if (found.size >= ENOUGH) found else found + (group - wakeUps(group, ordinary, strictness).keys)
+        }
+
+    private fun soundCount(spelling: String) = spelling.count { it == ' ' } + 1
+
+    private fun wakeUps(spellings: List<String>, clips: List<ShortArray>, strictness: String): Map<String, Int> {
+        val counts = HashMap<String, Int>()
+        for (group in spellings.chunked(GROUP)) {
+            learned = keywords(group, strictness)
+            for (clip in clips) names(clip + ShortArray(PAUSE)).distinct().forEach { counts.merge(group[it.toInt()], 1, Int::plus) }
+        }
+        return counts
+    }
+
+    private fun recognizePronunciations(takes: List<ShortArray>): List<String> {
+        val config = OnlineRecognizerConfig(
+            modelConfig = MODEL,
+            enableEndpoint = false,
+            decodingMethod = "modified_beam_search",
+            maxActivePaths = 8
+        )
+        val recognizer = OnlineRecognizer(assets, config)
+        try {
+            return takes.map { samples ->
+                val input = recognizer.createStream("")
+                try {
+                    input.acceptWaveform(FloatArray(samples.size) { samples[it] / 32768f }, RATE)
+                    while (recognizer.isReady(input)) recognizer.decode(input)
+                    recognizer.getResult(input).tokens.toList()
+                } finally {
+                    input.release()
+                }
+            }.distinct().filter { it.size in Pronunciation.FEWEST_SOUNDS..12 }.map { it.joinToString(" ") }
+        } finally {
+            recognizer.release()
+        }
+    }
+
+    private fun keywords(spellings: List<String>, strictness: String) =
+        spellings.withIndex().joinToString("/") { (index, sounds) -> "$sounds $strictness @$index" }
 
     fun release() {
         stream.release()
@@ -136,52 +180,77 @@ class WakeWord(private val assets: AssetManager, private val room: Room, learned
     }
 }
 
-/** Reads 16-bit mono WAV files, at any rate, as [RATE] samples. */
-fun readWav(wav: ByteArray): ShortArray {
+fun openWav(wav: ByteArray): Pair<ShortArray, Int> {
     val b = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN)
-    val rate = b.getInt(24)
     val data = (12 until 200).first { String(wav, it, 4, Charsets.US_ASCII) == "data" } + 8
-    val src = ShortArray((wav.size - data) / 2) { b.getShort(data + it * 2) }
+    val size = b.getInt(data - 4).toUInt().coerceAtMost((wav.size - data).toUInt()).toInt()
+    return ShortArray(size / 2) { b.getShort(data + it * 2) } to b.getInt(24)
+}
+
+internal fun toWav(samples: ShortArray, rate: Int): ByteArray {
+    val body = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+    body.asShortBuffer().put(samples)
+    return wavHeader(body.capacity(), rate) + body.array()
+}
+
+internal fun splitAtPauses(samples: ShortArray, rate: Int, letters: List<Int>): List<ShortArray>? {
+    val frame = rate / FRAMES_PER_SECOND
+    val sounding = soundingFrames(samples, frame)
+    val pauses = pausesBetween(sounding).sortedByDescending { it.count() }
+    val cuts = pauses.take(letters.size - 1).sortedBy { it.first }
+    val longestIgnored = pauses.drop(cuts.size).firstOrNull()?.count() ?: 0
+    val shortestAccepted = maxOf(FRAMES_PER_SECOND * 0.7, longestIgnored * 1.5)
+    if (cuts.size < letters.size - 1 || cuts.any { it.count() < shortestAccepted }) return null
+    val margin = FRAMES_PER_SECOND / 10
+    val takes = (listOf(0) + cuts.map { it.last - margin }).zip(cuts.map { it.first + margin } + sounding.size) { start, end -> start until end }
+    val spoken = takes.map { take -> take.count { sounding[it] } }
+    val usualPace = spoken.sum().toDouble() / letters.sum()
+    val plausible = spoken.zip(letters).all { (duration, length) -> duration / (length * usualPace) in 0.6..1.7 }
+    return if (plausible) takes.map { samples.copyOfRange(it.first * frame, (it.last + 1) * frame) } else null
+}
+
+private const val FRAMES_PER_SECOND = 50
+
+private fun soundingFrames(samples: ShortArray, frame: Int): BooleanArray {
+    val levels = DoubleArray(samples.size / frame) { index ->
+        sqrt((0 until frame).sumOf { samples[index * frame + it].toDouble().let { value -> value * value } } / frame)
+    }
+    val quiet = maxOf(60.0, (levels.maxOrNull() ?: 0.0) * 0.02)
+    return BooleanArray(levels.size) { levels[it] >= quiet }
+}
+
+private fun pausesBetween(sounding: BooleanArray): List<IntRange> = sounding.indices.filter { sounding[it] }
+    .zipWithNext().filter { (before, after) -> after - before > 1 }.map { (before, after) -> before + 1 until after }
+
+fun readWav(wav: ByteArray): ShortArray {
+    val (src, rate) = openWav(wav)
     return ShortArray((src.size.toLong() * RATE / rate).toInt()) { src[(it.toLong() * rate / RATE).toInt()] }
 }
 
-/** Decides when a spoken answer has ended. */
-class Endpointer(private val room: Room, private val initialQuiet: Int = 70) {
-    private var chunks = 0
-    private var voiced = 0
-    private var quiet = 0
-    var spoke = false
-        private set
-
-    /** Returns true when recording should stop: 1.5 s after speech, 7 s of nothing, or 15 s in total. */
-    fun done(pcm: ShortArray, n: Int): Boolean {
-        val loud = room.ratio(pcm, n) > 3
-        chunks++
-        quiet = if (loud) 0 else quiet + 1
-        if (loud) voiced++
-        spoke = voiced >= 2
-        return chunks >= 150 || quiet >= if (spoke) 15 else initialQuiet
-    }
-}
-
-/** Plays soft bell notes (in Hz), one after the other, and waits for them to finish. */
 fun chime(vararg notes: Double) {
-    val step = RATE * 14 / 100
-    val pcm = ShortArray(step * notes.size + RATE * 3 / 10)
+    val step = RATE * 9 / 100
+    val pcm = ShortArray(step * notes.size + RATE * 2 / 10)
     notes.forEachIndexed { i, hz ->
         for (t in 0 until pcm.size - i * step) {
             val s = t.toDouble() / RATE
-            val bell = sin(2 * PI * hz * s) * exp(-7 * s) + 0.3 * sin(4 * PI * hz * s) * exp(-12 * s)
+            val bell = sin(2 * PI * hz * s) * exp(-10 * s) + 0.3 * sin(4 * PI * hz * s) * exp(-16 * s)
             pcm[i * step + t] = (pcm[i * step + t] + 8000 * bell * minOf(1.0, t / 80.0)).toInt().toShort()
         }
     }
+    playAudio(pcm, RATE)
+}
+
+fun playAudio(pcm: ShortArray, rate: Int) {
     val track = AudioTrack.Builder()
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
-        .setAudioFormat(AudioFormat.Builder().setSampleRate(RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+        .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
         .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(pcm.size * 2).build()
-    track.write(pcm, 0, pcm.size)
-    track.play()
-    Thread.sleep(pcm.size * 1000L / RATE)
-    track.release()
+    try {
+        track.write(pcm, 0, pcm.size)
+        track.play()
+        Thread.sleep(pcm.size * 1000L / rate + 100)
+    } finally {
+        track.release()
+    }
 }

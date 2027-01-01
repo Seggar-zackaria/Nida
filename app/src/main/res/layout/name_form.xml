@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Detail">
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/name_box" style="@style/NameBox">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/name" style="@style/NameField" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/use_name" style="@style/DetailAction" android:text="@string/name_use" />
+</LinearLayout>

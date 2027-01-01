@@ -1,6 +1,5 @@
 package app.zaki
 
-/** Only warn about lost connectivity during an observed YouTube session. */
 class Following {
     enum class News { CUT, BACK }
     private var playing = false

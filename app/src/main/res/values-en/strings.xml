@@ -1,11 +1,7 @@
-<!-- Only what the helper reads. Nida itself speaks Arabic and French. -->
 <resources>
     <string name="need_keys">Add the Gemini key</string>
-    <string name="keys">API keys</string>
     <string name="gemini_label">Gemini key</string>
     <string name="youtube_label">YouTube key</string>
-    <string name="gemini_help">Get a Gemini key</string>
-    <string name="youtube_help">Get a YouTube key</string>
     <string name="gemini_guide">1. Sign in with a Google account.\n\n2. Touch “Create API key”.\n\n3. Copy the key, come back and paste it.</string>
     <string name="youtube_guide">1. Sign in. Create a project if it asks.\n\n2. Touch “Enable”.\n\n3. “Credentials”, “Create credentials”, “API key”.\n\n4. Restrict it to “YouTube Data API v3”. Leave applications on “None”.\n\n5. Copy the key, come back and paste it.</string>
     <string name="open_site">Open the site</string>
@@ -28,24 +24,19 @@
     <string name="no_history_end">I don’t know the last video. Call me again and ask by title.</string>
     <string name="confirm_last">I can’t verify watch history. Open the last video you requested from the start?</string>
     <string name="search_key">Add a YouTube key in Nida to search.</string>
-    <string name="request_video">I’ll ask YouTube to play %s</string>
+    <string-array name="playing">
+        <item>Sure, here it is.</item>
+        <item>I found it for you.</item>
+        <item>Here you go, enjoy.</item>
+    </string-array>
     <string name="done">Call me again when you’re ready.</string>
     <string name="api_rejected">Request refused. Check your Google keys and service settings.</string>
     <string name="quota">Request limit reached. Try later.</string>
     <string name="unverified">Request sent. I can’t confirm playback.</string>
-    <string name="learn">Teach a name by voice</string>
-    <string name="custom">Trained name</string>
-    <string name="name_title">Choose a wake name</string>
     <string name="example">%s, شغّل سورة الكهف</string>
-    <string name="custom_example">…, شغّل سورة الكهف</string>
     <string name="talk">Speak now</string>
-    <string name="turn_off">Turn off</string>
-    <string name="turn_on">Start listening</string>
     <string name="access">Setup</string>
     <string name="media_access">Nida · YouTube playback control</string>
-    <string name="media_info">Optional. Android notification access lets Nida check and resume a YouTube session when available. Nida doesn’t read your messages.</string>
-    <string name="privacy">Wake detection is local. Gemini receives a short voice clip including the start of your request. YouTube receives search terms.</string>
-    <string name="saved">Saved</string>
     <string name="setup_error">Could not open settings. Open Nida in system settings.</string>
     <string name="title">Nida</string>
     <string name="ask">What would you like to hear?</string>
@@ -58,27 +49,83 @@
     <string-array name="ordinals">
         <item>First</item><item>Second</item><item>Third</item>
     </string-array>
-    <string name="name_new">Say the new name.</string>
-    <string name="name_again">Say it again.</string>
-    <string name="name_wait">Learning the name. This may take a few minutes.</string>
-    <string name="name_check">Say it one more time to check.</string>
-    <string name="name_done">Call me by that name from now on.</string>
-    <string name="name_failed">I kept the old name. Try a longer name.</string>
     <string name="ordinary">We went to the market and bought bread and milk before returning home.</string>
     <string name="starting">Starting microphone…</string>
     <string name="overlay_hint">Find Nida in the list and switch it on</string>
     <string name="setup">Not listening yet</string>
-    <string name="waiting_custom">Say your trained name</string>
-    <string name="mic">Microphone</string>
-    <string name="overlay">On top of apps</string>
-    <string name="always">Always on</string>
-    <string name="media">YouTube control</string>
+    <string name="mic">Microphone<small>\nHears his name</small></string>
+    <string name="overlay">On top of apps<small>\nOpens YouTube</small></string>
+    <string name="always">Always on<small>\nNever falls asleep</small></string>
+    <string name="media">YouTube control<small>\nPause, resume</small></string>
     <string name="updates">Updates</string>
     <string name="privacy_title">Privacy</string>
     <string name="key_hint">Paste the key</string>
-    <string name="gemini_use"><b>Gemini</b>\nUnderstands the voice</string>
-    <string name="youtube_use"><b>YouTube</b>\nFinds the videos</string>
     <string name="key_wrong">Google does not know this key. Copy it again.</string>
-    <string name="key_blocked">This key is not allowed for this service. Touch ⓘ.</string>
-    <string name="up">Back</string>
+    <string name="wake_name">Wake name</string>
+    <string-array name="topics">
+        <item>calm Quran recitation</item>
+        <item>stories of the prophets in Islam</item>
+        <item>life of Prophet Muhammad</item>
+        <item>stories of the companions</item>
+        <item>Quran explained</item>
+        <item>Islamic reminder</item>
+        <item>duas and supplications</item>
+        <item>names of Allah explained</item>
+        <item>stories from the Quran</item>
+        <item>Islamic lecture</item>
+    </string-array>
+    <string name="key_blocked">This key isn’t allowed for this service. Follow the steps below.</string>
+    <string name="key_other">This is the %s key. It’s now saved in the right place.</string>
+    <string name="next">Next</string>
+    <string name="name_use">Use this name</string>
+    <string name="name_learning">Learning this name… 1 to 2 min</string>
+    <string name="name_hint">Type a name</string>
+    <string name="name_short">That name is short. Try a longer one.</string>
+    <string name="name_hard">That name is hard to recognize. Try another.</string>
+    <string name="slide_voice">All by voice</string>
+    <string name="slide_call">Call him</string>
+    <string name="slide_rest">He does the rest</string>
+    <string name="step_name">His name?</string>
+    <string name="step_access">Permissions</string>
+    <string-array name="slide_voice_points">
+        <item>No screen to touch</item>
+        <item>Arabic, Darija or French</item>
+    </string-array>
+    <string-array name="slide_call_points">
+        <item>Say his name</item>
+        <item>Ask for a video</item>
+    </string-array>
+    <string-array name="slide_rest_points">
+        <item>Opens YouTube</item>
+        <item>Suggests ideas</item>
+        <item>Pause, resume, volume</item>
+    </string-array>
+    <string-array name="step_name_points">
+        <item>At least two syllables</item>
+    </string-array>
+    <string-array name="step_access_points">
+        <item>He never reads your messages</item>
+    </string-array>
+    <string-array name="step_gemini_points">
+        <item>Understands the voice</item>
+    </string-array>
+    <string-array name="step_youtube_points">
+        <item>Finds the videos</item>
+    </string-array>
+    <string name="restricted">Blocked by Android? Touch here</string>
+    <string name="restricted_hint">⋮ then “Allow restricted settings”</string>
+    <string name="keys">Keys</string>
+    <string name="add">Add</string>
+    <string name="allow">Allow</string>
+    <string name="left">%d left</string>
+    <string name="complete">Done</string>
+    <string name="go_back">Back</string>
+    <string name="turn_off">Turn off</string>
+    <string name="turned_off">I’m off now. Open Nida to turn me on again.</string>
+    <string name="notification">Notification<small>\nTurns Nida off</small></string>
+    <string name="privacy_name">His name is recognized on this device.</string>
+    <string name="privacy_voice">Once called, a short voice clip goes to Google Gemini.</string>
+    <string name="privacy_speech">The sentences and titles he reads aloud go to Gemini.</string>
+    <string name="privacy_search">Search words go to YouTube.</string>
+    <string name="privacy_messages">He never reads your messages.</string>
 </resources>
